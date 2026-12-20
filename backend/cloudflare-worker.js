@@ -80,7 +80,11 @@ export default {
               pull_to_refresh: String(!!body.pullToRefresh),
               offline_screen: String(!!body.offlineScreen),
               external_links: String(!!body.externalLinks),
-              native_share: String(!!body.nativeShare)
+              native_share: String(!!body.nativeShare),
+              file_upload: String(!!body.fileUpload),
+              file_download: String(!!body.fileDownload),
+              back_button_handling: String(!!body.backButtonHandling),
+              status_bar_appearance: String(body.statusBarAppearance || "Dark")
             }
           })
         });
