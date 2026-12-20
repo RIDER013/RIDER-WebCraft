@@ -110,6 +110,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, json, os, pathlib, re, shutil, xml.sax.saxutils
+          from urllib.parse import urlsplit
           name = os.environ["APP_NAME"].strip()
           package_id = os.environ["PACKAGE_ID"].strip()
           url = os.environ.get("WEBSITE_URL", "").strip()
@@ -120,8 +121,10 @@ jobs:
               raise SystemExit("Invalid Android package ID")
           if not url and not html_b64:
               raise SystemExit("Provide a website URL or built-in HTML")
-          if url and (not url.startswith("https://") or len(url) > 2048):
-              raise SystemExit("Only HTTPS website URLs are supported")
+          if url:
+              parsed_url = urlsplit(url)
+              if len(url) > 2048 or parsed_url.scheme != "https" or not parsed_url.hostname or parsed_url.username or parsed_url.password:
+                  raise SystemExit("Enter a valid HTTPS website URL without embedded credentials")
           color = os.environ["THEME_COLOR"]
           if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
               raise SystemExit("Theme color must be a six-digit hex value")
