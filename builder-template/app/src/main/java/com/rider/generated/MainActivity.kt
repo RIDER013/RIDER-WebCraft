@@ -15,6 +15,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
@@ -25,6 +26,7 @@ private const val OPEN_EXTERNAL_LINKS = __EXTERNAL_LINKS__
 private const val ENABLE_NATIVE_SHARE = __NATIVE_SHARE__
 private const val ENABLE_FILE_UPLOAD = __ENABLE_FILE_UPLOAD__
 private const val ENABLE_FILE_DOWNLOAD = __ENABLE_FILE_DOWNLOAD__
+private const val ENABLE_CUSTOM_SPLASH = __ENABLE_CUSTOM_SPLASH__
 private const val HANDLE_BACK_BUTTON = __HANDLE_BACK_BUTTON__
 private const val STATUS_BAR_APPEARANCE = __STATUS_BAR_APPEARANCE__
 private const val BRAND_COLOR = __THEME_COLOR__
@@ -32,6 +34,7 @@ private const val BRAND_COLOR = __THEME_COLOR__
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
+    private var splashOverlay: ImageView? = null
     private var uploadCallback: ValueCallback<Array<Uri>>? = null
     private val filePickerRequest = 4102
 
@@ -47,6 +50,7 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     swipeRefresh.isRefreshing = false
+                    splashOverlay?.visibility = View.GONE
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -86,6 +90,7 @@ class MainActivity : Activity() {
                     request: WebResourceRequest?,
                     error: android.webkit.WebResourceError?
                 ) {
+                    if (request?.isForMainFrame == true) splashOverlay?.visibility = View.GONE
                     if (request?.isForMainFrame == true && ENABLE_OFFLINE_SCREEN) {
                         view?.loadDataWithBaseURL(
                             null,
@@ -135,7 +140,18 @@ class MainActivity : Activity() {
         swipeRefresh.setOnRefreshListener { webView.reload() }
         swipeRefresh.isEnabled = ENABLE_PULL_TO_REFRESH
         swipeRefresh.addView(webView, FrameLayout.LayoutParams(-1, -1))
-        setContentView(swipeRefresh)
+        val root = FrameLayout(this).apply {
+            addView(swipeRefresh, FrameLayout.LayoutParams(-1, -1))
+            if (ENABLE_CUSTOM_SPLASH) {
+                splashOverlay = ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.webcraft_splash)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = "Loading"
+                }
+                addView(splashOverlay, FrameLayout.LayoutParams(-1, -1))
+            }
+        }
+        setContentView(root)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
