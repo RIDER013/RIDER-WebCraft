@@ -43,7 +43,9 @@ The customer Android template is in `builder-template/`. The workflow `.github/w
 ## Current limitations
 
 - The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom splash-image upload is not implemented yet; the customer app currently uses the Android default launch screen.\n- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.\n- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
+- Custom splash-image upload is not implemented yet; the customer app currently uses the Android default launch screen.
+- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.
+- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
 - The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
 - Customer APKs are currently debug-signed by the CI build and delivered through a ZIP artifact; WebCraft now extracts the APK and saves it in Downloads. A customer-owned production release-signing flow is still required before commercial distribution.
 - Physical-device testing is still required for WebView file upload/download and generated APK behavior.
