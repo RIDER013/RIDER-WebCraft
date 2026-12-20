@@ -90,13 +90,13 @@ export default {
         const limit = await env.BUILD_LIMITER.limit({ key: clientIp });
         if (!limit.success) return json({ error: "Too many build requests. Please wait one minute and try again." }, 429);
         const declaredLength = Number(request.headers.get("Content-Length") || 0);
-        if (Number.isFinite(declaredLength) && declaredLength > 100000) {
+        if (Number.isFinite(declaredLength) && declaredLength > 160000) {
           return json({ error: "Build request is too large" }, 413);
         }
         if (!env.GITHUB_TOKEN) return json({ error: "Build service is not configured" }, 503);
         let rawBody;
         try {
-          rawBody = await readLimitedBody(request, 100000);
+          rawBody = await readLimitedBody(request, 160000);
         } catch (error) {
           if (error instanceof RangeError) return json({ error: error.message }, 413);
           throw error;
@@ -115,6 +115,7 @@ export default {
         const packageId = String(body.packageId || "").trim();
         const websiteUrl = String(body.websiteUrl || "").trim();
         const websiteHtmlB64 = String(body.websiteHtmlB64 || "");
+        const iconPngB64 = String(body.iconPngB64 || "");
         const themeColor = String(body.themeColor || "#55B8F2");
         const statusBarAppearance = String(body.statusBarAppearance || "Dark");
 
@@ -123,6 +124,7 @@ export default {
         if (!websiteUrl && !websiteHtmlB64) return json({ error: "A website URL or built-in website is required" }, 400);
         if (websiteUrl && !validWebsiteUrl(websiteUrl)) return json({ error: "Enter a valid HTTPS website URL without embedded credentials" }, 400);
         if (websiteHtmlB64.length > 60000) return json({ error: "Built-in website is too large" }, 413);
+        if (iconPngB64.length > 60000) return json({ error: "Launcher icon is too large" }, 413);
         if (!/^#[0-9A-Fa-f]{6}$/.test(themeColor)) return json({ error: "Invalid theme color" }, 400);
         if (!["Dark", "Light", "Transparent"].includes(statusBarAppearance)) return json({ error: "Invalid status bar style" }, 400);
 
@@ -137,6 +139,7 @@ export default {
               package_id: packageId,
               website_url: websiteUrl,
               website_html_b64: websiteHtmlB64,
+              icon_png_b64: iconPngB64,
               theme_color: themeColor,
               pull_to_refresh: String(!!body.pullToRefresh),
               offline_screen: String(!!body.offlineScreen),
