@@ -20,6 +20,17 @@ object BuildApi {
         .build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
+    suspend fun health(baseUrl: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(normalize(baseUrl) + "/health").get().build()
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IllegalStateException("Build service check failed (" + response.code + ")")
+            val data = JSONObject(body)
+            val configured = data.optBoolean("buildConfigured", false)
+            configured to if (configured) "Build service is online and configured." else "Service is online, but server setup is incomplete."
+        }
+    }
+
     suspend fun submit(baseUrl: String, project: ProjectEntity): BuildSubmission = withContext(Dispatchers.IO) {
         val htmlBase64 = if (project.isBuiltInWebsite) {
             android.util.Base64.encodeToString(project.websiteHtml.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
