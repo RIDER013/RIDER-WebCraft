@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.RiderCard
 import com.example.ui.components.RiderTopBar
+import com.example.data.WebsiteHtml
 import com.example.ui.theme.*
 
 @Composable
@@ -25,6 +26,8 @@ fun CreateAppWizard(
     onSaveProject: (
         appName: String,
         websiteUrl: String,
+        websiteHtml: String,
+        isBuiltInWebsite: Boolean,
         packageId: String,
         appDescription: String,
         iconUri: String,
@@ -48,6 +51,12 @@ fun CreateAppWizard(
 
     // Step 1 State: Website Configuration
     var websiteUrl by remember { mutableStateOf("https://") }
+    var websiteMode by remember { mutableStateOf("url") }
+    var websiteHeadline by remember { mutableStateOf("Welcome to my website") }
+    var websiteSubtitle by remember { mutableStateOf("A simple place to share what I do.") }
+    var websiteAbout by remember { mutableStateOf("Add a short introduction about your business, service, or idea.") }
+    var websiteButtonText by remember { mutableStateOf("Contact Us") }
+    var websiteButtonUrl by remember { mutableStateOf("") }
     var appName by remember { mutableStateOf("") }
     var packageId by remember { mutableStateOf("com.rider.mywebapp") }
     var appDescription by remember { mutableStateOf("") }
@@ -138,23 +147,57 @@ fun CreateAppWizard(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                Text("Website URL *", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedTextField(
-                                    value = websiteUrl,
-                                    onValueChange = {
-                                        websiteUrl = it
-                                        urlError = false
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    placeholder = { Text("https://example.com", color = RiderTextSecondary) },
-                                    isError = urlError,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = riderTextFieldColors(),
-                                    singleLine = true
-                                )
-                                if (urlError) {
-                                    Text("Please enter a valid http:// or https:// URL", color = RiderError, fontSize = 11.sp)
+                                Text("Website Source", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(
+                                        selected = websiteMode == "url",
+                                        onClick = { websiteMode = "url"; urlError = false },
+                                        label = { Text("I have a website") }
+                                    )
+                                    FilterChip(
+                                        selected = websiteMode == "built_in",
+                                        onClick = { websiteMode = "built_in"; urlError = false },
+                                        label = { Text("Build website here") }
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                if (websiteMode == "url") {
+                                    Text("Website URL *", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    OutlinedTextField(
+                                        value = websiteUrl,
+                                        onValueChange = {
+                                            websiteUrl = it
+                                            urlError = false
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        placeholder = { Text("https://example.com", color = RiderTextSecondary) },
+                                        isError = urlError,
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = riderTextFieldColors(),
+                                        singleLine = true
+                                    )
+                                    if (urlError) {
+                                        Text("Please enter a valid http:// or https:// URL", color = RiderError, fontSize = 11.sp)
+                                    }
+                                } else {
+                                    Text("Build a simple responsive landing page. You can edit these details before creating the APK.", fontSize = 12.sp, color = RiderTextSecondary)
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text("Main Heading *", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    OutlinedTextField(value = websiteHeadline, onValueChange = { websiteHeadline = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Welcome to my website") }, shape = RoundedCornerShape(12.dp), colors = riderTextFieldColors(), singleLine = true)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Short Description", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    OutlinedTextField(value = websiteSubtitle, onValueChange = { websiteSubtitle = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("What is your website about?") }, shape = RoundedCornerShape(12.dp), colors = riderTextFieldColors(), maxLines = 2)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("About / Details", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    OutlinedTextField(value = websiteAbout, onValueChange = { websiteAbout = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Tell visitors about your business or idea") }, shape = RoundedCornerShape(12.dp), colors = riderTextFieldColors(), minLines = 3, maxLines = 5)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Button Text", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    OutlinedTextField(value = websiteButtonText, onValueChange = { websiteButtonText = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Contact Us") }, shape = RoundedCornerShape(12.dp), colors = riderTextFieldColors(), singleLine = true)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Button Link (optional)", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                    OutlinedTextField(value = websiteButtonUrl, onValueChange = { websiteButtonUrl = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("https://example.com/contact") }, shape = RoundedCornerShape(12.dp), colors = riderTextFieldColors(), singleLine = true)
                                 }
 
                                 Spacer(modifier = Modifier.height(12.dp))
@@ -361,7 +404,7 @@ fun CreateAppWizard(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 SummaryRow("App Name", appName)
-                                SummaryRow("Website URL", websiteUrl)
+                                SummaryRow("Website", if (websiteMode == "url") websiteUrl else "Built inside WebCraft")
                                 SummaryRow("Package ID", packageId)
                                 SummaryRow("Theme Color", selectedThemeColor)
                                 SummaryRow("Status Bar", statusBarAppearance)
@@ -400,7 +443,11 @@ fun CreateAppWizard(
                                 Button(
                                     onClick = {
                                         onSaveProject(
-                                            appName, websiteUrl, packageId, appDescription,
+                                            appName,
+                                            if (websiteMode == "url") websiteUrl.trim() else "webcraft://local",
+                                            if (websiteMode == "built_in") WebsiteHtml.build(appName, websiteHeadline, websiteSubtitle, websiteAbout, websiteButtonText, websiteButtonUrl, when (selectedThemeColor) { "Emerald" -> "#16A36A"; "Amber" -> "#D99A19"; "Violet" -> "#805AD5"; "Electric Blue" -> "#2875E8"; else -> "#55B8F2" }) else "",
+                                            websiteMode == "built_in",
+                                            packageId, appDescription,
                                             iconStyle, splashStyle, selectedThemeColor, statusBarAppearance,
                                             pullToRefresh, offlineScreen, externalLinkHandling,
                                             fileUpload, fileDownload, backButtonHandling, nativeShare,
@@ -444,8 +491,12 @@ fun CreateAppWizard(
                     Button(
                         onClick = {
                             if (currentStep == 1) {
-                                if (websiteUrl.isBlank() || !websiteUrl.startsWith("http")) {
+                                if (websiteMode == "url" && (!websiteUrl.trim().startsWith("https://") && !websiteUrl.trim().startsWith("http://"))) {
                                     urlError = true
+                                    return@Button
+                                }
+                                if (websiteMode == "built_in" && websiteHeadline.isBlank()) {
+                                    nameError = true
                                     return@Button
                                 }
                                 if (appName.isBlank()) {
