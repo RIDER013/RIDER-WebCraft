@@ -10,8 +10,8 @@ object ConfigTools {
                 '"' -> { append('\\'); append('"') }
                 '@' -> if (index == 0) { append('\\'); append('@') } else append(character)
                 '?' -> if (index == 0) { append('\\'); append('?') } else append(character)
-                '<' -> { append('\\'); append("u003c") }
-                '&' -> { append('\\'); append("u0026") }
+                '<' -> append("&lt;")
+                '&' -> append("&amp;")
                 else -> append(character)
             }
         }
