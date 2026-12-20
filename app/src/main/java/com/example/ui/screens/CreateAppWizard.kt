@@ -430,7 +430,7 @@ fun CreateAppWizard(
                                     ) {
                                         Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = RiderSkyBlue)
                                         Text(
-                                            text = "Cloud build integration is coming soon. You can save your project configuration as a Draft now and generate APKs later.",
+                                            text = "Your project will be saved first. Open its details and tap Generate APK. Configure the Cloud Build Service URL in Settings before requesting a build.",
                                             fontSize = 12.sp,
                                             color = RiderTextSecondary,
                                             lineHeight = 16.sp
@@ -491,7 +491,7 @@ fun CreateAppWizard(
                     Button(
                         onClick = {
                             if (currentStep == 1) {
-                                if (websiteMode == "url" && (!websiteUrl.trim().startsWith("https://") && !websiteUrl.trim().startsWith("http://"))) {
+                                if (websiteMode == "url" && !websiteUrl.trim().startsWith("https://")) {
                                     urlError = true
                                     return@Button
                                 }
