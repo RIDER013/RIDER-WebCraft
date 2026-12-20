@@ -62,6 +62,7 @@ jobs:
               "__NATIVE_SHARE__": "false",
               "__ENABLE_FILE_UPLOAD__": "true",
               "__ENABLE_FILE_DOWNLOAD__": "true",
+              "__ENABLE_CUSTOM_SPLASH__": "true",
               "__HANDLE_BACK_BUTTON__": "true",
               "__STATUS_BAR_APPEARANCE__": json.dumps("Dark"),
               "__THEME_COLOR__": '"#55B8F2"',
@@ -81,6 +82,9 @@ jobs:
               folder.mkdir(parents=True, exist_ok=True)
               icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", format="PNG", optimize=True)
               icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
+          splash_folder = out / "app/src/main/res/drawable-nodpi"
+          splash_folder.mkdir(parents=True, exist_ok=True)
+          Image.new("RGB", (720, 1280), (16, 20, 28)).save(splash_folder / "webcraft_splash.jpg", format="JPEG", quality=80)
           assets = out / "app/src/main/assets"
           assets.mkdir(parents=True, exist_ok=True)
           (assets / "index.html").write_text("<!doctype html><html><body>Validation</body></html>")
