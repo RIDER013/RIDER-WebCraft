@@ -335,7 +335,7 @@ test("build rejects oversized splash image data before contacting GitHub", async
   globalThis.fetch = async () => { throw new Error("GitHub must not be called for an oversized splash image"); };
   try {
     const response = await worker.fetch(makeRequest("/build", { method: "POST", body: {
-      appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com", splashImageB64: "x".repeat(36001)
+      appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com", splashImageB64: "x".repeat(14001)
     } }), makeEnv());
     assert.equal(response.status, 413);
     assert.match((await response.json()).error, /splash image is too large/i);
@@ -348,7 +348,7 @@ test("build enforces a combined payload cap for HTML and image data", async () =
   try {
     const response = await worker.fetch(makeRequest("/build", { method: "POST", body: {
       appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com",
-      websiteHtmlB64: "h".repeat(60000), iconPngB64: "i".repeat(60000), splashImageB64: "s".repeat(20000)
+      websiteHtmlB64: "h".repeat(25000), iconPngB64: "i".repeat(20000), splashImageB64: "s".repeat(10000)
     } }), makeEnv());
     assert.equal(response.status, 413);
     assert.match((await response.json()).error, /combined/i);
