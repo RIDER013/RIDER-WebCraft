@@ -26,6 +26,19 @@ The app does not contain a GitHub token. A separate Cloudflare Worker keeps that
 
 The GitHub token must never be placed in the Android app or committed to this repository.
 
+## Build a signed release for distribution
+
+The workflow `.github/workflows/release.yml` builds both a signed APK and a signed Android App Bundle (AAB). It requires a private upload keystore; never commit the keystore or its passwords.
+
+Before running **Actions → Build Signed RIDER WebCraft Release → Run workflow**, add these repository Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64` — the upload keystore file encoded as Base64.
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password.
+- `ANDROID_KEY_ALIAS` — alias of the upload key.
+- `ANDROID_KEY_PASSWORD` — key password.
+
+Keep a secure offline backup of the keystore and passwords. Losing the upload key can complicate future app updates. The workflow publishes build artifacts only; store listing, policy declarations, review and publication remain a manual owner task. Increment `versionCode` in `app/build.gradle.kts` before each subsequent store release.
+
 ## Build the WebCraft Android app
 
 Requirements: JDK 17 and Android SDK installed.
