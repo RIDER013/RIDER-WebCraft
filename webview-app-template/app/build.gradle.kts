@@ -82,7 +82,6 @@ tasks.register("generateIcons") {
             ImageIO.write(scaled,"png",File(dir,"ic_launcher_round.png"))
         }
         val foregroundDir=file("src/main/res/drawable-nodpi"); foregroundDir.mkdirs(); ImageIO.write(base,"png",File(foregroundDir,"ic_launcher_foreground.png"))
-        val foregroundDir=file("src/main/res/drawable-nodpi"); foregroundDir.mkdirs(); ImageIO.write(base,"png",File(foregroundDir,"ic_launcher_foreground.png"))
         val any=file("src/main/res/mipmap-anydpi-v26"); any.mkdirs()
         File(any,"ic_launcher.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
         File(any,"ic_launcher_round.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
