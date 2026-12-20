@@ -82,6 +82,7 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 if (uri.scheme.equals("webapp-share", true) && uri.host == "share") {
+                    if (!config.features.optBoolean("nativeShare", true)) return true
                     if (!request.isForMainFrame || !policy.isMainHost(Uri.parse(view.url ?: "").host)) return true
                     val text = uri.getQueryParameter("text").orEmpty()
                     val title = uri.getQueryParameter("title").orEmpty()
