@@ -9,6 +9,8 @@ data class ProjectEntity(
     val id: Long = 0L,
     val appName: String,
     val websiteUrl: String,
+    val websiteHtml: String = "",
+    val isBuiltInWebsite: Boolean = false,
     val packageId: String,
     val appDescription: String,
     val iconUri: String = "",
