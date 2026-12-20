@@ -14,6 +14,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -23,6 +24,10 @@ private const val ENABLE_PULL_TO_REFRESH = __PULL_TO_REFRESH__
 private const val ENABLE_OFFLINE_SCREEN = __OFFLINE_SCREEN__
 private const val OPEN_EXTERNAL_LINKS = __EXTERNAL_LINKS__
 private const val ENABLE_NATIVE_SHARE = __NATIVE_SHARE__
+private const val ENABLE_FILE_UPLOAD = __ENABLE_FILE_UPLOAD__
+private const val ENABLE_FILE_DOWNLOAD = __ENABLE_FILE_DOWNLOAD__
+private const val HANDLE_BACK_BUTTON = __HANDLE_BACK_BUTTON__
+private const val STATUS_BAR_APPEARANCE = __STATUS_BAR_APPEARANCE__
 private const val BRAND_COLOR = __THEME_COLOR__
 
 class MainActivity : Activity() {
@@ -33,7 +38,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = runCatching { Color.parseColor(BRAND_COLOR) }.getOrDefault(Color.BLACK)
+        window.statusBarColor = if (STATUS_BAR_APPEARANCE == "Transparent") Color.TRANSPARENT else runCatching { Color.parseColor(BRAND_COLOR) }.getOrDefault(Color.BLACK)
+        window.decorView.systemUiVisibility = if (STATUS_BAR_APPEARANCE == "Light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
         swipeRefresh = SwipeRefreshLayout(this)
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -79,6 +85,7 @@ class MainActivity : Activity() {
                     filePathCallback: ValueCallback<Array<Uri>>?,
                     fileChooserParams: FileChooserParams?
                 ): Boolean {
+                    if (!ENABLE_FILE_UPLOAD) return false
                     uploadCallback?.onReceiveValue(null)
                     uploadCallback = filePathCallback
                     return try {
@@ -92,6 +99,7 @@ class MainActivity : Activity() {
                 }
             }
             setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+                if (!ENABLE_FILE_DOWNLOAD) return@setDownloadListener
                 runCatching {
                     val request = DownloadManager.Request(Uri.parse(url))
                         .setMimeType(mimeType)
@@ -126,7 +134,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android API; kept for compatibility with older devices")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (HANDLE_BACK_BUTTON && ::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
