@@ -10,6 +10,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +55,7 @@ fun CreateAppWizard(
     ) -> Unit,
     onCancel: () -> Unit
 ) {
+    val context = LocalContext.current
     var currentStep by remember { mutableStateOf(1) }
 
     // Step 1 State: Website Configuration
@@ -68,6 +77,49 @@ fun CreateAppWizard(
     var selectedThemeColor by remember { mutableStateOf("Sky Blue") }
     var statusBarAppearance by remember { mutableStateOf("Dark") }
     var iconStyle by remember { mutableStateOf("Default RIDER") }
+    var selectedIconPath by remember { mutableStateOf("") }
+    var iconError by remember { mutableStateOf("") }
+    val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val sourceBytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 10 * 1024 * 1024) { "Image must be 10 MB or smaller." }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } ?: error("Unable to read selected image.")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size, bounds)
+                require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096) { "Image dimensions must be 1–4096 pixels." }
+                val options = BitmapFactory.Options().apply { inSampleSize = maxOf(1, minOf(bounds.outWidth, bounds.outHeight) / 512) }
+                val decoded = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size, options) ?: error("Unsupported image format.")
+                val side = minOf(decoded.width, decoded.height)
+                val crop = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+                var encoded: ByteArray? = null
+                for (size in listOf(192, 160, 128, 96)) {
+                    val scaled = Bitmap.createScaledBitmap(crop, size, size, true)
+                    val bytes = ByteArrayOutputStream().use { stream ->
+                        scaled.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                        stream.toByteArray()
+                    }
+                    if (bytes.size <= 45 * 1024) { encoded = bytes; break }
+                }
+                require(encoded != null) { "Choose a simpler icon image; the compressed PNG is still too large." }
+                val folder = File(context.filesDir, "webcraft-icons").apply { mkdirs() }
+                val target = File(folder, "icon-${UUID.randomUUID()}.png")
+                target.writeBytes(encoded!!)
+                selectedIconPath = target.absolutePath
+                iconError = ""
+            }.onFailure { iconError = it.message ?: "Unable to use this image." }
+        }
+    }
     var splashStyle by remember { mutableStateOf("Branded Dark") }
 
     // Step 3 State: Features
@@ -268,6 +320,17 @@ fun CreateAppWizard(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
 
+                                Text("Custom App Icon (PNG/JPG)", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(onClick = { iconPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.Image, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (selectedIconPath.isBlank()) "Choose App Icon" else "Change App Icon")
+                                }
+                                Text(if (selectedIconPath.isBlank()) "Optional. Choose a square image for the Android launcher icon." else "Custom icon selected.", fontSize = 11.sp, color = RiderTextSecondary)
+                                if (iconError.isNotBlank()) Text(iconError, color = RiderError, fontSize = 11.sp)
+                                Spacer(modifier = Modifier.height(12.dp))
+
                                 // Live Visual Preview Card
                                 Box(
                                     modifier = Modifier
@@ -448,7 +511,7 @@ fun CreateAppWizard(
                                             if (websiteMode == "built_in") WebsiteHtml.build(appName, websiteHeadline, websiteSubtitle, websiteAbout, websiteButtonText, websiteButtonUrl, when (selectedThemeColor) { "Emerald" -> "#16A36A"; "Amber" -> "#D99A19"; "Violet" -> "#805AD5"; "Electric Blue" -> "#2875E8"; else -> "#55B8F2" }) else "",
                                             websiteMode == "built_in",
                                             packageId, appDescription,
-                                            iconStyle, splashStyle, selectedThemeColor, statusBarAppearance,
+                                            selectedIconPath, splashStyle, selectedThemeColor, statusBarAppearance,
                                             pullToRefresh, offlineScreen, externalLinkHandling,
                                             fileUpload, fileDownload, backButtonHandling, nativeShare,
                                             cameraPermission, micPermission, "Draft"
