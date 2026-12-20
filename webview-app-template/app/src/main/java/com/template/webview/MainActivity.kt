@@ -127,8 +127,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (config.features.optBoolean("fileDownload", true)) web.setDownloadListener { url, userAgent, contentDisposition, mime, _ ->
+            if (url.startsWith("blob:", true) || url.startsWith("data:", true)) {
+                Toast.makeText(this, "This download type is not supported by Android Download Manager", Toast.LENGTH_LONG).show()
+                return@setDownloadListener
+            }
             try {
-                val request=DownloadManager.Request(Uri.parse(url)).setMimeType(mime).addRequestHeader("User-Agent",userAgent)
+                val downloadUri = Uri.parse(url)
+                if (!downloadUri.scheme.equals("https", true) && !downloadUri.scheme.equals("http", true)) {
+                    Toast.makeText(this, "Blocked unsupported download URL", Toast.LENGTH_SHORT).show()
+                    return@setDownloadListener
+                }
+                val request=DownloadManager.Request(downloadUri).setMimeType(mime).addRequestHeader("User-Agent",userAgent)
                 CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie",it) }
                 request.setTitle(URLUtil.guessFileName(url,contentDisposition,mime)).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
