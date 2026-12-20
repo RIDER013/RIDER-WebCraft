@@ -51,8 +51,8 @@ tasks.register("validateGeneratedManifest") {
         var xml = sourceManifest.readText()
         val optional = buildString {
             if (permissions.optBoolean("camera")) append("<uses-permission android:name=\"android.permission.CAMERA\"/><uses-feature android:name=\"android.hardware.camera\" android:required=\"false\"/>")
-            if (permissions.optBoolean("microphone")) append("<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>")
-            if (permissions.optBoolean("location")) append("<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>")
+            if (permissions.optBoolean("microphone")) append("<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\"/>")
+            if (permissions.optBoolean("location")) append("<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/><uses-feature android:name=\"android.hardware.location\" android:required=\"false\"/>")
         }
         xml = xml.replace("<!-- OPTIONAL_PERMISSIONS -->", optional)
         if (ads.optBoolean("enabled")) {
