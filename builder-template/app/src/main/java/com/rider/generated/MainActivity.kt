@@ -135,7 +135,6 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Unable to download this file", Toast.LENGTH_SHORT).show()
                 }
             }
-            loadUrl(START_URL)
         }
         swipeRefresh.setOnRefreshListener { webView.reload() }
         swipeRefresh.isEnabled = ENABLE_PULL_TO_REFRESH
@@ -152,6 +151,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
+        webView.loadUrl(START_URL)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
