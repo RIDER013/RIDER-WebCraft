@@ -34,6 +34,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Validate Cloudflare Worker deployment bundle
+        working-directory: backend
+        run: npx --yes wrangler@4 deploy --dry-run --outdir .wrangler-dry-run
+
       - name: Test Cloudflare Worker API
         run: node --test backend/cloudflare-worker.test.mjs
 
