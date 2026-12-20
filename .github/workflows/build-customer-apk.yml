@@ -49,6 +49,26 @@ on:
         required: true
         default: false
         type: boolean
+      file_upload:
+        description: Enable website file uploads
+        required: true
+        default: true
+        type: boolean
+      file_download:
+        description: Enable website file downloads
+        required: true
+        default: true
+        type: boolean
+      back_button_handling:
+        description: Navigate WebView history with Android back button
+        required: true
+        default: true
+        type: boolean
+      status_bar_appearance:
+        description: Android status bar style
+        required: true
+        default: Dark
+        type: string
 
 permissions:
   contents: read
@@ -83,6 +103,10 @@ jobs:
           OFFLINE_SCREEN: ${{ inputs.offline_screen }}
           EXTERNAL_LINKS: ${{ inputs.external_links }}
           NATIVE_SHARE: ${{ inputs.native_share }}
+          FILE_UPLOAD: ${{ inputs.file_upload }}
+          FILE_DOWNLOAD: ${{ inputs.file_download }}
+          BACK_BUTTON_HANDLING: ${{ inputs.back_button_handling }}
+          STATUS_BAR_APPEARANCE: ${{ inputs.status_bar_appearance }}
         run: |
           python3 - <<'PY'
           import base64, json, os, pathlib, re, shutil, xml.sax.saxutils
@@ -114,6 +138,10 @@ jobs:
               "__OFFLINE_SCREEN__": os.environ["OFFLINE_SCREEN"].lower(),
               "__EXTERNAL_LINKS__": os.environ["EXTERNAL_LINKS"].lower(),
               "__NATIVE_SHARE__": os.environ["NATIVE_SHARE"].lower(),
+              "__ENABLE_FILE_UPLOAD__": os.environ["FILE_UPLOAD"].lower(),
+              "__ENABLE_FILE_DOWNLOAD__": os.environ["FILE_DOWNLOAD"].lower(),
+              "__HANDLE_BACK_BUTTON__": os.environ["BACK_BUTTON_HANDLING"].lower(),
+              "__STATUS_BAR_APPEARANCE__": json.dumps(os.environ["STATUS_BAR_APPEARANCE"]),
               "__THEME_COLOR__": '"' + color + '"',
           }
           for old, new in replacements.items():
