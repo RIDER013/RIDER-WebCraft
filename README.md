@@ -11,7 +11,7 @@ RIDER WebCraft is an Android app that lets a user create a simple website or wra
   - Built-in responsive landing page editor with heading, description, about text and an optional contact link.
 - Preview for built-in pages inside WebCraft.
 - App name, package ID and theme selection.
-- Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share bridge.
+- Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share via a WebView URL scheme.
 - Cloud build request client with status refresh and downloadable build package.
 
 ## Important: cloud build setup
@@ -43,7 +43,7 @@ The customer Android template is in `builder-template/`. The workflow `.github/w
 ## Current limitations
 
 - The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom icon and splash-image uploads are not wired into the customer build yet.\n- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.\n- Native share is exposed to website code as `window.RIDER.shareText(text)` when enabled.
+- Custom icon and splash-image uploads are not wired into the customer build yet.\n- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.\n- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
 - The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
 - Customer APKs are currently debug-signed and delivered inside a ZIP artifact. A production release-signing flow and direct APK installation/download experience still need to be added.
 - Physical-device testing is still required for WebView file upload/download and generated APK behavior.
