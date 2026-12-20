@@ -147,3 +147,146 @@ test("build rejects JSON arrays instead of treating them as request objects", as
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /json object/i);
 });
+
+
+test("build enforces the per-IP rate limit before contacting GitHub", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("GitHub must not be called after a rate-limit rejection");
+  };
+  try {
+    const response = await worker.fetch(
+      makeRequest("/build", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "203.0.113.11" },
+        body: { appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com" }
+      }),
+      makeEnv({ BUILD_LIMITER: { limit: async ({ key }) => ({ success: key !== "203.0.113.11" }) } })
+    );
+    assert.equal(response.status, 429);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("build reports GitHub workflow dispatch failures without accepting the request", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("workflow dispatch denied", { status: 403 });
+  try {
+    const response = await worker.fetch(
+      makeRequest("/build", {
+        method: "POST",
+        body: { appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com" }
+      }),
+      makeEnv()
+    );
+    assert.equal(response.status, 502);
+    assert.match((await response.json()).details, /dispatch denied/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("status returns queued when the GitHub workflow has not appeared yet", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ workflow_runs: [] });
+  try {
+    const response = await worker.fetch(makeRequest("/status?id=req-queued"), makeEnv());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { requestId: "req-queued", status: "queued" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("status exposes a download URL only when the matching APK artifact exists", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return Response.json({
+        workflow_runs: [{
+          id: 321,
+          name: "Customer APK req-done",
+          status: "completed",
+          conclusion: "success",
+          html_url: "https://github.com/RIDER013/RIDER-WebCraft/actions/runs/321"
+        }]
+      });
+    }
+    return Response.json({ artifacts: [{ id: 654, name: "customer-apk-req-done" }] });
+  };
+  try {
+    const response = await worker.fetch(makeRequest("/status?id=req-done"), makeEnv());
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.status, "completed");
+    assert.equal(result.downloadUrl, "https://worker.test/download?id=req-done");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("download refuses a build that has not completed successfully", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    workflow_runs: [{
+      id: 987,
+      name: "Customer APK req-running",
+      status: "in_progress",
+      conclusion: null
+    }]
+  });
+  try {
+    const response = await worker.fetch(makeRequest("/download?id=req-running"), makeEnv());
+    assert.equal(response.status, 409);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("download streams only the matching successful build artifact", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url) => {
+    requested.push(String(url));
+    if (requested.length === 1) {
+      return Response.json({
+        workflow_runs: [{
+          id: 432,
+          name: "Customer APK req-file",
+          status: "completed",
+          conclusion: "success"
+        }]
+      });
+    }
+    if (requested.length === 2) {
+      return Response.json({
+        artifacts: [
+          { id: 999, name: "customer-apk-other-request" },
+          { id: 777, name: "customer-apk-req-file" }
+        ]
+      });
+    }
+    return new Response(new Uint8Array([80, 75, 3, 4]), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(makeRequest("/download?id=req-file"), makeEnv());
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "application/zip");
+    assert.match(response.headers.get("Content-Disposition"), /webcraft-req-file\.zip/);
+    assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), [80, 75, 3, 4]);
+    assert.match(requested[2], /artifacts\/777\/zip$/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("status and download reject missing request IDs", async () => {
+  const status = await worker.fetch(makeRequest("/status"), makeEnv());
+  const download = await worker.fetch(makeRequest("/download"), makeEnv());
+  assert.equal(status.status, 400);
+  assert.equal(download.status, 400);
+});
