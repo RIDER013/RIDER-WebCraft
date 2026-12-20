@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.example.ui.components.RiderCard
 import com.example.ui.components.RiderTopBar
 import com.example.ui.theme.*
@@ -22,7 +23,9 @@ import com.example.ui.theme.*
 @Composable
 fun SettingsScreen() {
     var darkModeEnabled by remember { mutableStateOf(true) }
-    var autoSync by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    var buildApiUrl by remember { mutableStateOf(context.getSharedPreferences("rider_webcraft_settings", android.content.Context.MODE_PRIVATE).getString("build_api_url", "").orEmpty()) }
+    var savedMessage by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -57,13 +60,53 @@ fun SettingsScreen() {
                         checked = darkModeEnabled,
                         onCheckedChange = { darkModeEnabled = it }
                     )
-                    SettingSwitchItem(
-                        icon = Icons.Default.Sync,
-                        title = "Cloud Project Sync",
-                        subtitle = "Sync drafts across RIDER account",
-                        checked = autoSync,
-                        onCheckedChange = { autoSync = it }
+                    Text(
+                        text = "Cloud Build Service",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = RiderTextPrimary
                     )
+                    Text(
+                        text = "Paste the Worker URL after the RIDER WebCraft build backend is deployed.",
+                        fontSize = 11.sp,
+                        color = RiderTextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = buildApiUrl,
+                        onValueChange = { buildApiUrl = it; savedMessage = "" },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("https://your-worker.workers.dev", color = RiderTextSecondary) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = RiderSkyBlue,
+                            unfocusedBorderColor = RiderBorderColor,
+                            focusedTextColor = RiderTextPrimary,
+                            unfocusedTextColor = RiderTextPrimary,
+                            focusedContainerColor = RiderCardBg,
+                            unfocusedContainerColor = RiderCardBg
+                        )
+                    )
+                    Button(
+                        onClick = {
+                            val value = buildApiUrl.trim().trimEnd('/')
+                            if (value.startsWith("https://")) {
+                                context.getSharedPreferences("rider_webcraft_settings", android.content.Context.MODE_PRIVATE)
+                                    .edit().putString("build_api_url", value).apply()
+                                savedMessage = "Build service URL saved on this device."
+                            } else {
+                                savedMessage = "Enter a valid HTTPS Worker URL."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RiderSkyBlue)
+                    ) {
+                        Text("Save Build Service URL", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                    if (savedMessage.isNotBlank()) {
+                        Text(savedMessage, color = RiderSkyBlue, fontSize = 12.sp)
+                    }
                 }
             }
 
@@ -93,7 +136,7 @@ fun SettingsScreen() {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "RIDER WebCraft processes website configurations securely. All generated Android projects adhere to modern Google Play privacy and security guidelines.",
+                        text = "Build requests are sent to the HTTPS Worker URL you configure. The GitHub token stays on the server and is never stored in this app. Avoid submitting private or sensitive website content. Configure rate limits before making the build service public.",
                         fontSize = 12.sp,
                         color = RiderTextSecondary,
                         lineHeight = 16.sp
