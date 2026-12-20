@@ -62,6 +62,7 @@ fun CreateAppWizard(
     var appDescription by remember { mutableStateOf("") }
     var urlError by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
+    var packageError by remember { mutableStateOf(false) }
 
     // Step 2 State: Customization
     var selectedThemeColor by remember { mutableStateOf("Sky Blue") }
@@ -225,9 +226,10 @@ fun CreateAppWizard(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 OutlinedTextField(
                                     value = packageId,
-                                    onValueChange = { packageId = it },
+                                    onValueChange = { packageId = it; packageError = false },
                                     modifier = Modifier.fillMaxWidth(),
                                     placeholder = { Text("com.rider.webapp", color = RiderTextSecondary) },
+                                    isError = packageError,
                                     shape = RoundedCornerShape(12.dp),
                                     colors = riderTextFieldColors(),
                                     singleLine = true
@@ -462,7 +464,7 @@ fun CreateAppWizard(
                                 ) {
                                     Icon(imageVector = Icons.Default.RocketLaunch, contentDescription = null, tint = Color.Black)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Save Project & Generate APK", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("Save Project & Continue", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                         }
@@ -501,6 +503,10 @@ fun CreateAppWizard(
                                 }
                                 if (appName.isBlank()) {
                                     nameError = true
+                                    return@Button
+                                }
+                                if (!packageId.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) {
+                                    packageError = true
                                     return@Button
                                 }
                             }
