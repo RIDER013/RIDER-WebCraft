@@ -2,6 +2,21 @@ import org.json.JSONObject
 import java.net.URI
 
 object ConfigTools {
+    fun escapeAndroidString(value: String): String = buildString {
+        value.forEachIndexed { index, character ->
+            when (character) {
+                '\\\\' -> append("\\\\\\\\")
+                '\\'' -> append("\\\\'")
+                '"' -> append("\\\\\\"")
+                '@' -> if (index == 0) append("\\\\@") else append(character)
+                '?' -> if (index == 0) append("\\\\?") else append(character)
+                '<' -> append("\\\\u003c")
+                '&' -> append("\\\\u0026")
+                else -> append(character)
+            }
+        }
+    }
+
     fun validate(json: String): JSONObject {
         val c = JSONObject(json)
         require(c.optString("appName").isNotBlank()) { "appName must not be empty" }
