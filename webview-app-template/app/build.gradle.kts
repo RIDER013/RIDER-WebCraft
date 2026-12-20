@@ -3,6 +3,7 @@ import java.io.File
 import java.awt.Color
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
+import java.util.Properties
 
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 val configFile = rootProject.file("app-config.json")
@@ -19,7 +20,19 @@ android {
     namespace = "com.template.webview"
     compileSdk = 35
     defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", appName); resValue("color", "theme_color", color) }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("release") {
+            val props = Properties()
+            val propsFile = rootProject.file("keystore.properties")
+            if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: props.getProperty("storeFile")
+            storeFile = keystorePath?.let { file(it) }
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: props.getProperty("storePassword")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: props.getProperty("keyAlias")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: props.getProperty("keyPassword")
+        }
+    }
+    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
