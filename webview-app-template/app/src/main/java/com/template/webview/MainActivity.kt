@@ -21,6 +21,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipe: SwipeRefreshLayout
     private lateinit var offline: LinearLayout
     private lateinit var progress: ProgressBar
+    private lateinit var adsController: TemplateAdsController
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
@@ -46,11 +47,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildUi() {
         swipe = SwipeRefreshLayout(this)
-        val root = FrameLayout(this)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val content = FrameLayout(this)
         web = WebView(this)
-        root.addView(web, FrameLayout.LayoutParams(-1, -1))
+        content.addView(web, FrameLayout.LayoutParams(-1, -1))
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        root.addView(progress, FrameLayout.LayoutParams(-1, 4))
+        content.addView(progress, FrameLayout.LayoutParams(-1, 4))
         offline = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding(32,32,32,32)
             addView(TextView(this@MainActivity).apply { text = config.offline.optString("title", "You are offline"); textSize = 22f })
@@ -58,7 +60,10 @@ class MainActivity : AppCompatActivity() {
             addView(Button(this@MainActivity).apply { text = config.offline.optString("buttonText", "Retry"); setOnClickListener { offline.visibility=View.GONE; web.reload() } })
             visibility = View.GONE
         }
-        root.addView(offline, FrameLayout.LayoutParams(-1,-1))
+        content.addView(offline, FrameLayout.LayoutParams(-1,-1))
+        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        adsController = AdsControllerFactory.create(this, config)
+        if (config.raw.optJSONObject("ads")?.optBoolean("enabled") == true) adsController.attach(root)
         swipe.addView(root)
         swipe.isEnabled = config.features.optBoolean("pullToRefresh", true)
         swipe.setOnChildScrollUpCallback { _, _ -> web.scrollY > 0 }
@@ -95,7 +100,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { offline.visibility=View.GONE; swipe.isRefreshing=false }
-            override fun onPageFinished(view: WebView, url: String?) { swipe.isRefreshing=false; progress.visibility=View.GONE }
+            override fun onPageFinished(view: WebView, url: String?) {
+                swipe.isRefreshing = false
+                progress.visibility = View.GONE
+                adsController.onPageLoaded()
+            }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame && config.features.optBoolean("offlineScreen", true)) offline.visibility=View.VISIBLE
             }
