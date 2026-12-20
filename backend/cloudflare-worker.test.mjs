@@ -79,7 +79,8 @@ test("build dispatches validated inputs to the configured GitHub workflow", asyn
           packageId: "com.example.demo",
           websiteUrl: "https://example.com",
           pullToRefresh: true,
-          nativeShare: true
+          nativeShare: true,
+          iconPngB64: "cG5nLXRlc3Q="
         }
       }),
       makeEnv()
@@ -96,16 +97,28 @@ test("build dispatches validated inputs to the configured GitHub workflow", asyn
     assert.equal(dispatched.inputs.website_url, "https://example.com");
     assert.equal(dispatched.inputs.pull_to_refresh, "true");
     assert.equal(dispatched.inputs.native_share, "true");
+    assert.equal(dispatched.inputs.icon_png_b64, "cG5nLXRlc3Q=");
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
+test("build rejects oversized custom launcher icon data before contacting GitHub", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("GitHub must not be called for an oversized icon"); };
+  try {
+    const response = await worker.fetch(makeRequest("/build", { method: "POST", body: {
+      appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com", iconPngB64: "x".repeat(60001)
+    } }), makeEnv());
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /icon is too large/i);
+  } finally { globalThis.fetch = originalFetch; }
+});
 test("build enforces the request content-length limit", async () => {
   const response = await worker.fetch(
     makeRequest("/build", {
       method: "POST",
-      headers: { "Content-Length": "100001" },
+      headers: { "Content-Length": "160001" },
       body: {}
     }),
     makeEnv()
@@ -115,7 +128,7 @@ test("build enforces the request content-length limit", async () => {
 
 
 test("build enforces the body limit even without a Content-Length header", async () => {
-  const oversized = "x".repeat(100001);
+  const oversized = "x".repeat(160001);
   const request = new Request("https://worker.test/build", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
