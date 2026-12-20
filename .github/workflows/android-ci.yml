@@ -39,6 +39,42 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
+      - name: Prepare sample customer app
+        run: |
+          python3 - <<'PY'
+          import pathlib, shutil, json, xml.sax.saxutils
+          out = pathlib.Path("customer-app")
+          shutil.copytree("builder-template", out)
+          main = out / "app/src/main/java/com/rider/generated/MainActivity.kt"
+          source = main.read_text()
+          replacements = {
+              "__WEBSITE_URL__": json.dumps("file:///android_asset/index.html"),
+              "__PULL_TO_REFRESH__": "true",
+              "__OFFLINE_SCREEN__": "true",
+              "__EXTERNAL_LINKS__": "true",
+              "__NATIVE_SHARE__": "false",
+              "__ENABLE_FILE_UPLOAD__": "true",
+              "__ENABLE_FILE_DOWNLOAD__": "true",
+              "__HANDLE_BACK_BUTTON__": "true",
+              "__STATUS_BAR_APPEARANCE__": json.dumps("Dark"),
+              "__THEME_COLOR__": '"#55B8F2"',
+          }
+          for old, new in replacements.items():
+              source = source.replace(old, new)
+          main.write_text(source)
+          gradle = out / "app/build.gradle.kts"
+          gradle.write_text(gradle.read_text().replace("__PACKAGE_ID__", "com.rider.webcraft.validation"))
+          strings = out / "app/src/main/res/values/strings.xml"
+          strings.write_text(strings.read_text().replace("__APP_NAME__", xml.sax.saxutils.escape("WebCraft Validation")))
+          assets = out / "app/src/main/assets"
+          assets.mkdir(parents=True, exist_ok=True)
+          (assets / "index.html").write_text("<!doctype html><html><body>Validation</body></html>")
+          PY
+
+      - name: Build sample customer APK
+        working-directory: customer-app
+        run: gradle --no-daemon assembleDebug
+
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
