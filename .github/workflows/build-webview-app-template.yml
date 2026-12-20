@@ -29,11 +29,11 @@ jobs:
         working-directory: webview-app-template
         run: python3 -m json.tool app-config.json >/dev/null
       - name: Test config helper
-        run: gradle -p webview-app-template/buildSrc test
+        run: ./gradlew -p webview-app-template/buildSrc test
       - name: Run Android unit tests
-        run: gradle -p webview-app-template testDebugUnitTest
+        run: ./gradlew -p webview-app-template testDebugUnitTest
       - name: Build debug APK
-        run: gradle -p webview-app-template assembleDebug
+        run: ./gradlew -p webview-app-template assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
