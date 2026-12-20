@@ -1,0 +1,7 @@
+/app/build/
+/build/
+/buildSrc/build/
+/app-config-assets/
+*.jks
+*.keystore
+keystore.properties
