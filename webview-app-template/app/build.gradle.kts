@@ -13,13 +13,14 @@ val packageId = config.getString("applicationId")
 val versionNameValue = config.getString("versionName")
 val versionCodeValue = config.getInt("versionCode")
 val color = config.getString("themeColor")
+val splashColor = config.optJSONObject("splash")?.optString("backgroundColor", color) ?: color
 val permissions = config.optJSONObject("permissions") ?: JSONObject()
 val ads = config.optJSONObject("ads") ?: JSONObject()
 
 android {
     namespace = "com.template.webview"
     compileSdk = 35
-    defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", appName); resValue("color", "theme_color", color) }
+    defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", appName); resValue("color", "theme_color", color); resValue("color", "splash_background", splashColor) }
     signingConfigs {
         create("release") {
             val props = Properties()
@@ -37,7 +38,6 @@ android {
     kotlinOptions { jvmTarget = "17" }
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
-    applicationVariants.all { resValue("string", "app_name", appName); resValue("color", "theme_color", color) }
 }
 tasks.register("copyAppConfig") {
     doLast { val out = rootProject.file("app-config-assets"); out.mkdirs(); configFile.copyTo(File(out, "app-config.json"), overwrite = true) }
