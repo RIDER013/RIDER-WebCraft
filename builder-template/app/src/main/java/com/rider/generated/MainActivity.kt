@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
-import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -44,7 +43,7 @@ class MainActivity : Activity() {
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = true
+            settings.allowFileAccess = START_URL.startsWith("file:///android_asset/")
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     swipeRefresh.isRefreshing = false
@@ -53,6 +52,19 @@ class MainActivity : Activity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
                     val scheme = uri.scheme ?: return false
+                    if (scheme == "rider-share") {
+                        if (ENABLE_NATIVE_SHARE && request.isForMainFrame && uri.host == "share") {
+                            val text = uri.getQueryParameter("text").orEmpty().take(4000)
+                            if (text.isNotBlank()) {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                startActivity(Intent.createChooser(send, "Share"))
+                            }
+                        }
+                        return true
+                    }
                     if (scheme != "http" && scheme != "https") {
                         return runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)); true }.getOrDefault(true)
                     }
@@ -112,7 +124,6 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Unable to download this file", Toast.LENGTH_SHORT).show()
                 }
             }
-            if (ENABLE_NATIVE_SHARE) addJavascriptInterface(ShareBridge(), "RIDER")
             loadUrl(START_URL)
         }
         swipeRefresh.setOnRefreshListener { webView.reload() }
@@ -145,17 +156,4 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    inner class ShareBridge {
-        @JavascriptInterface
-        fun shareText(text: String) {
-            if (!ENABLE_NATIVE_SHARE) return
-            runOnUiThread {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text.take(4000))
-                }
-                startActivity(Intent.createChooser(send, "Share"))
-            }
-        }
-    }
 }
