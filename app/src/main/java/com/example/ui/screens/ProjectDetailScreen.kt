@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import android.webkit.WebView
 import com.example.data.ProjectEntity
 import com.example.ui.components.RiderCard
 import com.example.ui.components.StatusBadge
@@ -28,6 +31,29 @@ fun ProjectDetailScreen(
     onUpdateStatus: (String) -> Unit
 ) {
     var showBuildPlaceholderDialog by remember { mutableStateOf(false) }
+    var showWebsitePreview by remember { mutableStateOf(false) }
+
+    if (showWebsitePreview && project.isBuiltInWebsite && project.websiteHtml.isNotBlank()) {
+        Dialog(onDismissRequest = { showWebsitePreview = false }) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.82f),
+                shape = RoundedCornerShape(18.dp),
+                color = RiderCardBg
+            ) {
+                Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Website Preview", color = RiderTextPrimary, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { showWebsitePreview = false }) { Text("Close", color = RiderSkyBlue) }
+                    }
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context -> WebView(context).apply { settings.javaScriptEnabled = false; loadDataWithBaseURL("https://webcraft.local/", project.websiteHtml, "text/html", "UTF-8", null) } },
+                        update = { it.loadDataWithBaseURL("https://webcraft.local/", project.websiteHtml, "text/html", "UTF-8", null) }
+                    )
+                }
+            }
+        }
+    }
 
     if (showBuildPlaceholderDialog) {
         AlertDialog(
@@ -120,6 +146,19 @@ fun ProjectDetailScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    if (project.isBuiltInWebsite && project.websiteHtml.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = { showWebsitePreview = true },
+                            modifier = Modifier.fillMaxWidth().height(46.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.Visibility, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Preview Website")
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
                     Button(
                         onClick = { showBuildPlaceholderDialog = true },
                         modifier = Modifier
@@ -145,6 +184,7 @@ fun ProjectDetailScreen(
                         color = RiderTextPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    SummaryRow("Website Type", if (project.isBuiltInWebsite) "Built inside WebCraft" else "Existing website")
                     SummaryRow("Package ID", project.packageId)
                     SummaryRow("Theme Color", project.themeColor)
                     SummaryRow("Status Bar", project.statusBarAppearance)
