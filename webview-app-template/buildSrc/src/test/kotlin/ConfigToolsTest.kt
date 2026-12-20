@@ -11,4 +11,12 @@ class ConfigToolsTest {
     @Test fun rejectsBadColor() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("#AABBCC","#ABC")) } }
     @Test fun rejectsVersionZero() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("\"versionCode\":1","\"versionCode\":0")) } }
     @Test fun rejectsHostWithScheme() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("\"allowedHosts\":[]","\"allowedHosts\":[\"https://bad.test\"]")) } }
+    @Test fun escapesAndroidStringSpecialCharacters() {
+        assertEquals("it\\\\'s", ConfigTools.escapeAndroidString("it's"))
+        assertEquals("\\\\@home", ConfigTools.escapeAndroidString("@home"))
+        assertEquals("\\\\?x", ConfigTools.escapeAndroidString("?x"))
+        assertEquals("\\\\u003cb\\\\u0026", ConfigTools.escapeAndroidString("<b>&"))
+        assertEquals("\\\\\\\\", ConfigTools.escapeAndroidString("\\\\"))
+    }
+
 }
