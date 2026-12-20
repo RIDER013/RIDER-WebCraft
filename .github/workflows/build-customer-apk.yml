@@ -96,6 +96,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Install image tooling
+        if: ${{ inputs.icon_png_b64 != '' }}
+        run: python3 -m pip install --user Pillow
+
       - name: Validate and generate customer app
         env:
           APP_NAME: ${{ inputs.app_name }}
@@ -186,10 +190,6 @@ jobs:
                   icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", format="PNG", optimize=True)
                   icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
           PY
-
-      - name: Install image tooling
-        if: ${{ inputs.icon_png_b64 != '' }}
-        run: python3 -m pip install --user Pillow
 
       - name: Build customer APK
         working-directory: customer-app
