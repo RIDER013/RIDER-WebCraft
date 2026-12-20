@@ -10,11 +10,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import com.example.data.BuildApi
 
 class RiderViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: ProjectRepository
 
     val projects: StateFlow<List<ProjectEntity>>
+    private val _buildMessage = MutableStateFlow("")
+    val buildMessage = _buildMessage.asStateFlow()
 
     init {
         val projectDao = AppDatabase.getDatabase(application).projectDao()
@@ -122,6 +128,92 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                 id
             }
             onComplete(savedId)
+        }
+    }
+
+
+    fun generateApk(project: ProjectEntity) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val endpoint = context.getSharedPreferences("rider_webcraft_settings", Application.MODE_PRIVATE)
+                .getString("build_api_url", "").orEmpty()
+            if (endpoint.isBlank()) {
+                _buildMessage.value = "Build service is not configured. Add the Worker URL in Settings first."
+                return@launch
+            }
+            try {
+                _buildMessage.value = "Sending your app configuration to the secure build service..."
+                val submission = BuildApi.submit(endpoint, project)
+                repository.getProjectById(project.id)?.let {
+                    repository.updateProject(it.copy(
+                        status = "Building",
+                        buildRequestId = submission.requestId,
+                        buildDownloadUrl = "",
+                        updatedAt = System.currentTimeMillis()
+                    ))
+                }
+                _buildMessage.value = "Build request accepted. Your APK is being prepared."
+                repeat(120) {
+                    delay(5000)
+                    val status = BuildApi.status(endpoint, submission.requestId)
+                    when (status.status.lowercase()) {
+                        "completed" -> {
+                            if (status.downloadUrl.isNotBlank()) {
+                                repository.getProjectById(project.id)?.let {
+                                    repository.updateProject(it.copy(status = "Completed", buildDownloadUrl = status.downloadUrl, updatedAt = System.currentTimeMillis()))
+                                }
+                                _buildMessage.value = "APK build completed. Download the APK package from this project."
+                            } else {
+                                _buildMessage.value = "Build completed, but the download package is not available yet."
+                            }
+                            return@launch
+                        }
+                        "failed", "cancelled", "failure" -> {
+                            repository.getProjectById(project.id)?.let {
+                                repository.updateProject(it.copy(status = "Failed", updatedAt = System.currentTimeMillis()))
+                            }
+                            _buildMessage.value = "The build failed. Open the build log from the service to see the reason."
+                            return@launch
+                        }
+                        else -> _buildMessage.value = "Build in progress. Please keep WebCraft open while it checks the result."
+                    }
+                }
+                _buildMessage.value = "Build is still running. Use Check Status later to refresh."
+            } catch (error: Exception) {
+                _buildMessage.value = error.message ?: "Unable to submit the build request."
+            }
+        }
+    }
+
+    fun refreshBuildStatus(project: ProjectEntity) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val endpoint = context.getSharedPreferences("rider_webcraft_settings", Application.MODE_PRIVATE)
+                .getString("build_api_url", "").orEmpty()
+            if (endpoint.isBlank() || project.buildRequestId.isBlank()) {
+                _buildMessage.value = "No build request is available to check."
+                return@launch
+            }
+            try {
+                val status = BuildApi.status(endpoint, project.buildRequestId)
+                when (status.status.lowercase()) {
+                    "completed" -> {
+                        repository.getProjectById(project.id)?.let {
+                            repository.updateProject(it.copy(status = "Completed", buildDownloadUrl = status.downloadUrl, updatedAt = System.currentTimeMillis()))
+                        }
+                        _buildMessage.value = "Build completed. Download the APK package."
+                    }
+                    "failed", "cancelled", "failure" -> {
+                        repository.getProjectById(project.id)?.let {
+                            repository.updateProject(it.copy(status = "Failed", updatedAt = System.currentTimeMillis()))
+                        }
+                        _buildMessage.value = "The build failed. Check the build service logs."
+                    }
+                    else -> _buildMessage.value = "Build is still " + status.status + ". Check again shortly."
+                }
+            } catch (error: Exception) {
+                _buildMessage.value = error.message ?: "Unable to check build status."
+            }
         }
     }
 
