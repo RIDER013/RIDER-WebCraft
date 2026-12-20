@@ -109,7 +109,7 @@ fun HomeScreen(
                     )
 
                     Text(
-                        text = "Convert any responsive website URL into a production-ready Android application with native features, custom themes, and APK generation.",
+                        text = "Create a simple website here or convert an existing HTTPS website into an Android app. Customize supported features and request a test APK.",
                         fontSize = 13.sp,
                         color = RiderTextSecondary,
                         lineHeight = 18.sp
@@ -177,13 +177,13 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Ready",
+                        text = "WebView",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = RiderTextPrimary
                     )
                     Text(
-                        text = "Native Engine",
+                        text = "App Engine",
                         fontSize = 12.sp,
                         color = RiderTextSecondary
                     )
