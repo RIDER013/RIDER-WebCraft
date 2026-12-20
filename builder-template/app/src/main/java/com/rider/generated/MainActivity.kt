@@ -53,7 +53,13 @@ class MainActivity : Activity() {
                     val uri = request.url
                     val scheme = uri.scheme ?: return false
                     if (scheme == "rider-share") {
-                        if (ENABLE_NATIVE_SHARE && request.isForMainFrame && uri.host == "share") {
+                        val currentUrl = view.url.orEmpty()
+                        val isTrustedShareOrigin = if (START_URL.startsWith("file:///android_asset/")) {
+                            currentUrl.startsWith("file:///android_asset/")
+                        } else {
+                            Uri.parse(currentUrl).let { it.scheme == "https" && it.host == Uri.parse(START_URL).host }
+                        }
+                        if (ENABLE_NATIVE_SHARE && request.isForMainFrame && uri.host == "share" && isTrustedShareOrigin) {
                             val text = uri.getQueryParameter("text").orEmpty().take(4000)
                             if (text.isNotBlank()) {
                                 val send = Intent(Intent.ACTION_SEND).apply {
