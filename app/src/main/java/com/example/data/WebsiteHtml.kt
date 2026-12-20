@@ -17,7 +17,7 @@ object WebsiteHtml {
         val safeName = escape(appName)
         val safeHeadline = escape(headline)
         val safeSubtitle = escape(subtitle)
-        val safeAbout = escape(about).replace("\\n", "<br>")
+        val safeAbout = escape(about).replace("\n", "<br>")
         val safeButton = escape(buttonText)
         val safeUrl = safeLink(buttonUrl)
         val safeAccent = if (accentHex.matches(Regex("#[0-9A-Fa-f]{6}"))) accentHex else "#55B8F2"
