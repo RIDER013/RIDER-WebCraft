@@ -34,6 +34,8 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
         id: Long = 0L,
         appName: String,
         websiteUrl: String,
+        websiteHtml: String,
+        isBuiltInWebsite: Boolean,
         packageId: String,
         appDescription: String,
         iconUri: String,
@@ -58,6 +60,8 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                 ProjectEntity(
                     appName = appName,
                     websiteUrl = websiteUrl,
+                    websiteHtml = websiteHtml,
+                    isBuiltInWebsite = isBuiltInWebsite,
                     packageId = packageId,
                     appDescription = appDescription,
                     iconUri = iconUri,
@@ -82,6 +86,8 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                 existing?.copy(
                     appName = appName,
                     websiteUrl = websiteUrl,
+                    websiteHtml = websiteHtml,
+                    isBuiltInWebsite = isBuiltInWebsite,
                     packageId = packageId,
                     appDescription = appDescription,
                     iconUri = iconUri,
