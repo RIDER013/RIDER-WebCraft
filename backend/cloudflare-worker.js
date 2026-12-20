@@ -46,7 +46,7 @@ export default {
 
     try {
       if (request.method === "GET" && url.pathname === "/health") {
-        return json({ ok: true, service: "RIDER WebCraft Build API" });
+        return json({ ok: true, service: "RIDER WebCraft Build API", buildConfigured: Boolean(env.GITHUB_TOKEN && env.BUILD_LIMITER && env.GITHUB_OWNER && env.GITHUB_REPO) });
       }
 
       if (request.method === "POST" && url.pathname === "/build") {
