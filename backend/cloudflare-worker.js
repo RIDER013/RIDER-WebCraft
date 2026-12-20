@@ -12,6 +12,17 @@ function json(data, status = 200) {
   });
 }
 
+function validWebsiteUrl(value) {
+  if (!value || value.length > 2048) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && Boolean(parsed.hostname) &&
+      !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
 function validPackageId(value) {
   return /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value);
 }
@@ -110,7 +121,7 @@ export default {
         if (!appName || appName.length > 40) return json({ error: "App name must contain 1-40 characters" }, 400);
         if (!validPackageId(packageId)) return json({ error: "Invalid Android package ID" }, 400);
         if (!websiteUrl && !websiteHtmlB64) return json({ error: "A website URL or built-in website is required" }, 400);
-        if (websiteUrl && (!websiteUrl.startsWith("https://") || websiteUrl.length > 2048)) return json({ error: "Only HTTPS website URLs are supported" }, 400);
+        if (websiteUrl && !validWebsiteUrl(websiteUrl)) return json({ error: "Enter a valid HTTPS website URL without embedded credentials" }, 400);
         if (websiteHtmlB64.length > 60000) return json({ error: "Built-in website is too large" }, 413);
         if (!/^#[0-9A-Fa-f]{6}$/.test(themeColor)) return json({ error: "Invalid theme color" }, 400);
         if (!["Dark", "Light", "Transparent"].includes(statusBarAppearance)) return json({ error: "Invalid status bar style" }, 400);
