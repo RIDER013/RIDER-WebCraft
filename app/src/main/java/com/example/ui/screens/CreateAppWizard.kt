@@ -262,7 +262,7 @@ fun CreateAppWizard(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Customize your app theme color, status bar, and icons.",
+                                    text = "Choose your app theme color and Android status bar style. Custom icon upload is not included in this preview.",
                                     fontSize = 12.sp,
                                     color = RiderTextSecondary
                                 )
