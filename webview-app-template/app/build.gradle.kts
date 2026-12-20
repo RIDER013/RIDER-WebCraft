@@ -20,7 +20,7 @@ val ads = config.optJSONObject("ads") ?: JSONObject()
 android {
     namespace = "com.template.webview"
     compileSdk = 35
-    defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", appName); resValue("color", "theme_color", color); resValue("color", "splash_background", splashColor) }
+    defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", ConfigTools.escapeAndroidString(appName)); resValue("color", "theme_color", color); resValue("color", "splash_background", splashColor) }
     signingConfigs {
         create("release") {
             val props = Properties()
