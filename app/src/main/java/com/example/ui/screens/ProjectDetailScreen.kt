@@ -176,13 +176,18 @@ fun ProjectDetailScreen(
                     } else {
                         Button(
                             onClick = onGenerateApk,
+                            enabled = !project.status.equals("Building", ignoreCase = true),
                             modifier = Modifier.fillMaxWidth().height(48.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = RiderSkyBlue)
                         ) {
                             Icon(Icons.Default.RocketLaunch, contentDescription = null, tint = Color.Black)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Generate APK", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (project.status.equals("Building", ignoreCase = true)) "Build In Progress" else "Generate APK",
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
