@@ -1,1 +1,6 @@
-<resources><style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar"><item name="android:colorAccent">@color/theme_color</item><item name="android:statusBarColor">@color/theme_color</item></style></resources>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:colorAccent">@color/theme_color</item>
+        <item name="android:statusBarColor">@color/theme_color</item>
+    </style>
+</resources>
