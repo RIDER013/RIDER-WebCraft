@@ -1,0 +1,53 @@
+# RIDER WebCraft
+
+RIDER WebCraft is an Android app that lets a user create a simple website or wrap an existing HTTPS website, customize the app identity and options, and request a generated Android APK.
+
+## Current features
+
+- Native Android app built with Kotlin and Jetpack Compose.
+- Local project storage using Room.
+- Two website sources:
+  - Existing HTTPS website URL.
+  - Built-in responsive landing page editor with heading, description, about text and an optional contact link.
+- Preview for built-in pages inside WebCraft.
+- App name, package ID and theme selection.
+- Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share bridge.
+- Cloud build request client with status refresh and downloadable build package.
+
+## Important: cloud build setup
+
+The app does not contain a GitHub token. A separate Cloudflare Worker keeps that secret on the server and starts the GitHub Actions workflow.
+
+1. Deploy the Worker in `backend/` using the instructions in [backend/README.md](backend/README.md).
+2. Configure a fine-grained GitHub token as the Worker secret `GITHUB_TOKEN`. It needs Actions: write and Contents: read for this repository.
+3. Add Cloudflare rate limiting and abuse protection before allowing public use.
+4. Open WebCraft → Settings → Cloud Build Service and paste the deployed Worker HTTPS URL.
+5. Create a project, then choose Generate APK. The app checks the build status and downloads a ZIP package containing the generated APK.
+
+The GitHub token must never be placed in the Android app or committed to this repository.
+
+## Build the WebCraft Android app
+
+Requirements: JDK 17 and Android SDK installed.
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The Android CI workflow runs tests and uploads a debug APK artifact for seven days.
+
+## Build a customer APK manually
+
+The customer Android template is in `builder-template/`. The workflow `.github/workflows/build-customer-apk.yml` accepts the app name, package ID, website URL or built-in HTML, theme color and supported WebView options. It builds a debug APK and uploads it as a workflow artifact.
+
+## Current limitations
+
+- The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
+- Custom icon and splash-image uploads are not wired into the customer build yet.
+- The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
+- Customer APKs are currently debug-signed and delivered inside a ZIP artifact. A production release-signing flow and direct APK installation/download experience still need to be added.
+- Physical-device testing is still required for WebView file upload/download and generated APK behavior.
+
+## Privacy and security
+
+Project drafts are stored locally on the device. When a user submits a build, the selected app configuration and (for built-in websites) its HTML are sent to the configured Worker and GitHub Actions build process. Do not send private or sensitive website content. The public Worker endpoint needs rate limiting and abuse protection before commercial release.
