@@ -72,6 +72,7 @@ tasks.register("generateIcons") {
     outputs.dir(file("src/main/res"))
     doLast {
         val image = if (source.exists()) ImageIO.read(source) else null
+        if (source.exists() && image == null) error("branding/icon.png must be a valid PNG image")
         if (image != null && (image.width != image.height || image.width < 512)) error("branding/icon.png must be square and at least 512x512")
         val base = image ?: BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB).apply {
             val g=createGraphics(); g.color=Color.decode(color); g.fillRect(0,0,512,512)
@@ -87,8 +88,8 @@ tasks.register("generateIcons") {
         }
         val foregroundDir=file("src/main/res/drawable-nodpi"); foregroundDir.mkdirs(); ImageIO.write(base,"png",File(foregroundDir,"ic_launcher_foreground.png"))
         val any=file("src/main/res/mipmap-anydpi-v26"); any.mkdirs()
-        File(any,"ic_launcher.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
-        File(any,"ic_launcher_round.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
+        File(any,"ic_launcher.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@drawable/ic_launcher_foreground\"/></adaptive-icon>")
+        File(any,"ic_launcher_round.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@drawable/ic_launcher_foreground\"/></adaptive-icon>")
         val showLogo = config.optJSONObject("splash")?.optBoolean("showLogo", true) ?: true
         val splashIcon = if (showLogo) "@mipmap/ic_launcher" else "@drawable/splash_empty"
         val values = file("src/main/res/values"); values.mkdirs()
