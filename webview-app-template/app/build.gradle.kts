@@ -58,6 +58,10 @@ tasks.register("validateGeneratedManifest") {
             val id = config.optString("adMobAppId", "ca-app-pub-3940256099942544~3347511713")
             xml = xml.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$id\"/></application>")
         }
+        if (permissions.optBoolean("camera") && (config.optJSONObject("features")?.optBoolean("fileUpload", true) != false)) {
+            val provider = """<provider android:name="androidx.core.content.FileProvider" android:authorities="$packageId.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/webview_file_paths"/></provider>"""
+            xml = xml.replace("</application>", "$provider</application>")
+        }
         javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
         val out = outputManifest.get().asFile; out.parentFile.mkdirs(); out.writeText(xml)
     }
