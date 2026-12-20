@@ -84,10 +84,8 @@ class MainActivity : AppCompatActivity() {
                 val uri = request.url
                 if (uri.scheme.equals("webapp-share", true) && uri.host == "share") {
                     if (!config.features.optBoolean("nativeShare", true)) return true
-                    if (!request.isForMainFrame || !policy.isMainHost(Uri.parse(view.url ?: "").host)) return true
-                    val text = uri.getQueryParameter("text").orEmpty()
-                    val title = uri.getQueryParameter("title").orEmpty()
-                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text).putExtra(Intent.EXTRA_TITLE,title), title.ifBlank { "Share" }))
+                    val payload = ShareRequestParser.parse(uri.toString(), view.url, request.isForMainFrame, config.host) ?: return true
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload.text).putExtra(Intent.EXTRA_TITLE,payload.title), payload.title.ifBlank { "Share" }))
                     return true
                 }
                 return when (policy.decide(uri.toString())) {
