@@ -52,6 +52,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   build:
@@ -84,7 +85,7 @@ jobs:
           NATIVE_SHARE: ${{ inputs.native_share }}
         run: |
           python3 - <<'PY'
-          import base64, os, pathlib, re, shutil, xml.sax.saxutils
+          import base64, json, os, pathlib, re, shutil, xml.sax.saxutils
           name = os.environ["APP_NAME"].strip()
           package_id = os.environ["PACKAGE_ID"].strip()
           url = os.environ.get("WEBSITE_URL", "").strip()
@@ -108,7 +109,7 @@ jobs:
           text = main.read_text()
           start_url = "file:///android_asset/index.html" if html_b64 else url
           replacements = {
-              "__WEBSITE_URL__": repr(start_url).replace("'", '"'),
+              "__WEBSITE_URL__": json.dumps(start_url),
               "__PULL_TO_REFRESH__": os.environ["PULL_TO_REFRESH"].lower(),
               "__OFFLINE_SCREEN__": os.environ["OFFLINE_SCREEN"].lower(),
               "__EXTERNAL_LINKS__": os.environ["EXTERNAL_LINKS"].lower(),
