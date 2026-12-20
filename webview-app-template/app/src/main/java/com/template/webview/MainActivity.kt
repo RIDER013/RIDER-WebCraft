@@ -1,13 +1,12 @@
 package com.template.webview
 
 import android.annotation.SuppressLint
-import android.app.Activity
+import android.app.DownloadManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.webkit.*
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,7 +34,8 @@ class MainActivity : AppCompatActivity() {
         window.statusBarColor = android.graphics.Color.parseColor(config.raw.optString("themeColor", "#202124"))
         buildUi()
         configureWebView()
-        if (savedInstanceState == null || !web.restoreState(savedInstanceState).let { it != null }) web.loadUrl(config.url)
+        val restored = savedInstanceState?.let { web.restoreState(it) }
+        if (restored == null) web.loadUrl(config.url)
     }
 
     private fun buildUi() {
@@ -75,17 +75,17 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val raw = request.url.toString()
-                if (raw.startsWith("webapp-share://share")) {
-                    if (!request.isForMainFrame || !policy.isMainHost(request.url.host)) return true
-                    val text = request.url.getQueryParameter("text").orEmpty()
-                    val title = request.url.getQueryParameter("title").orEmpty()
+                val uri = request.url
+                if (uri.scheme.equals("webapp-share", true) && uri.host == "share") {
+                    if (!request.isForMainFrame || !policy.isMainHost(Uri.parse(view.url ?: "").host)) return true
+                    val text = uri.getQueryParameter("text").orEmpty()
+                    val title = uri.getQueryParameter("title").orEmpty()
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text).putExtra(Intent.EXTRA_TITLE,title), title.ifBlank { "Share" }))
                     return true
                 }
-                return when (policy.decide(raw)) {
+                return when (policy.decide(uri.toString())) {
                     UrlDecision.INTERNAL -> false
-                    UrlDecision.EXTERNAL -> { try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (_: Exception) { Toast.makeText(this@MainActivity,"No app can open this link",Toast.LENGTH_SHORT).show() }; true }
+                    UrlDecision.EXTERNAL -> { try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { Toast.makeText(this@MainActivity,"No app can open this link",Toast.LENGTH_SHORT).show() }; true }
                     UrlDecision.BLOCKED -> true
                 }
             }
@@ -109,12 +109,13 @@ class MainActivity : AppCompatActivity() {
                 val request=DownloadManager.Request(Uri.parse(url)).setMimeType(mime).addRequestHeader("User-Agent",userAgent)
                 CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie",it) }
                 request.setTitle(URLUtil.guessFileName(url,contentDisposition,mime)).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                getSystemService(DOWNLOAD_SERVICE).let { (it as android.app.DownloadManager).enqueue(request) }
+                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
                 Toast.makeText(this,"Download started",Toast.LENGTH_SHORT).show()
             } catch (_: Exception) { Toast.makeText(this,"Download could not start",Toast.LENGTH_SHORT).show() }
         }
     }
 
+    @Deprecated("Deprecated by Android; retained for API 24 compatibility")
     override fun onBackPressed() {
         if (config.features.optBoolean("backButtonHistory", true) && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
