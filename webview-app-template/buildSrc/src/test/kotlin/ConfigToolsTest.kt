@@ -15,7 +15,7 @@ class ConfigToolsTest {
         assertEquals("it\\'s", ConfigTools.escapeAndroidString("it's"))
         assertEquals("\\@home", ConfigTools.escapeAndroidString("@home"))
         assertEquals("\\?x", ConfigTools.escapeAndroidString("?x"))
-        assertEquals("\\u003cb\\u0026", ConfigTools.escapeAndroidString("<b>&"))
+        assertEquals("&lt;b&amp;", ConfigTools.escapeAndroidString("<b>&"))
         assertEquals("\\\\", ConfigTools.escapeAndroidString("\\"))
     }
 }
