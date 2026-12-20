@@ -109,9 +109,9 @@ fun CreateAppWizard(
                         scaled.compress(Bitmap.CompressFormat.PNG, 100, stream)
                         stream.toByteArray()
                     }
-                    if (bytes.size <= 42 * 1024) { encoded = bytes; break }
+                    if (bytes.size <= 15 * 1024) { encoded = bytes; break }
                 }
-                require(encoded != null) { "Choose a simpler icon image; the compressed PNG is still too large." }
+                require(encoded != null) { "Choose a simpler icon image; the compress below 15 KB." }
                 val folder = File(context.filesDir, "webcraft-icons").apply { mkdirs() }
                 val target = File(folder, "icon-${UUID.randomUUID()}.png")
                 target.writeBytes(encoded!!)
@@ -150,9 +150,9 @@ fun CreateAppWizard(
                         scaled.compress(Bitmap.CompressFormat.JPEG, quality, stream)
                         stream.toByteArray()
                     }
-                    if (bytes.size <= 24 * 1024) { encoded = bytes; break }
+                    if (bytes.size <= 10 * 1024) { encoded = bytes; break }
                 }
-                require(encoded != null) { "Choose a simpler splash image; it must compress below 24 KB." }
+                require(encoded != null) { "Choose a simpler splash image; it must compress below 10 KB." }
                 val folder = File(context.filesDir, "webcraft-splashes").apply { mkdirs() }
                 val target = File(folder, "splash-${UUID.randomUUID()}.jpg")
                 target.writeBytes(encoded!!)
