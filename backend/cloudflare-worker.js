@@ -16,6 +16,30 @@ function validPackageId(value) {
   return /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value);
 }
 
+async function readLimitedBody(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      throw new RangeError("Build request is too large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 async function github(env, path, options = {}) {
   return fetch("https://api.github.com" + path, {
     ...options,
@@ -54,9 +78,27 @@ export default {
         const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
         const limit = await env.BUILD_LIMITER.limit({ key: clientIp });
         if (!limit.success) return json({ error: "Too many build requests. Please wait one minute and try again." }, 429);
-        if (Number(request.headers.get("Content-Length") || 0) > 100000) return json({ error: "Build request is too large" }, 413);
+        const declaredLength = Number(request.headers.get("Content-Length") || 0);
+        if (Number.isFinite(declaredLength) && declaredLength > 100000) {
+          return json({ error: "Build request is too large" }, 413);
+        }
         if (!env.GITHUB_TOKEN) return json({ error: "Build service is not configured" }, 503);
-        const body = await request.json();
+        let rawBody;
+        try {
+          rawBody = await readLimitedBody(request, 100000);
+        } catch (error) {
+          if (error instanceof RangeError) return json({ error: error.message }, 413);
+          throw error;
+        }
+        let body;
+        try {
+          body = JSON.parse(rawBody);
+        } catch {
+          return json({ error: "Invalid JSON request body" }, 400);
+        }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Request body must be a JSON object" }, 400);
+        }
         const requestId = crypto.randomUUID();
         const appName = String(body.appName || "").trim();
         const packageId = String(body.packageId || "").trim();
