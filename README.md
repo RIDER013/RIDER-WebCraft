@@ -43,7 +43,7 @@ The customer Android template is in `builder-template/`. The workflow `.github/w
 ## Current limitations
 
 - The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom icon and splash-image uploads are not wired into the customer build yet.
+- Custom icon and splash-image uploads are not wired into the customer build yet.\n- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.\n- Native share is exposed to website code as `window.RIDER.shareText(text)` when enabled.
 - The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
 - Customer APKs are currently debug-signed and delivered inside a ZIP artifact. A production release-signing flow and direct APK installation/download experience still need to be added.
 - Physical-device testing is still required for WebView file upload/download and generated APK behavior.
