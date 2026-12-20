@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
+    private var pendingWebResources: Array<String> = emptyArray()
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -104,21 +105,30 @@ class MainActivity : AppCompatActivity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 if (!policy.isMainHost(Uri.parse(web.url ?: "").host)) { request.deny(); return }
-                val requested = request.resources.toSet()
-                val allowed = mutableListOf<String>()
-                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in requested && config.permissions.optBoolean("camera")) allowed.add(android.Manifest.permission.CAMERA)
-                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in requested && config.permissions.optBoolean("microphone")) allowed.add(android.Manifest.permission.RECORD_AUDIO)
-                if (allowed.isEmpty()) { request.deny(); return }
-                val missing = allowed.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-                if (missing.isEmpty()) request.grant(request.resources)
-                else { pendingWebPermission = request; requestPermissions(missing.toTypedArray(), 4101) }
+                val allowedResources = request.resources.filter { resource ->
+                    when (resource) {
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> config.permissions.optBoolean("camera")
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> config.permissions.optBoolean("microphone")
+                        else -> false
+                    }
+                }.toTypedArray()
+                if (allowedResources.isEmpty()) { request.deny(); return }
+                val runtimePermissions = mutableListOf<String>()
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in allowedResources) runtimePermissions.add(android.Manifest.permission.CAMERA)
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in allowedResources) runtimePermissions.add(android.Manifest.permission.RECORD_AUDIO)
+                val missing = runtimePermissions.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                if (missing.isEmpty()) request.grant(allowedResources)
+                else { pendingWebPermission = request; pendingWebResources = allowedResources; requestPermissions(missing.toTypedArray(), 4101) }
+            }
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingWebPermission == request) { pendingWebPermission = null; pendingWebResources = emptyArray() }
             }
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
                 if (!config.permissions.optBoolean("location") || !policy.isMainHost(Uri.parse(origin).host)) { callback.invoke(origin, false, false); return }
                 if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) callback.invoke(origin, true, false)
                 else { pendingGeoOrigin = origin; pendingGeoCallback = callback; requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION), 4102) }
             }
-            override fun onProgressChanged(view: WebView, value: Int) { progress.progress=value; progress.visibility=if(value<100) View.VISIBLE else View.GONE }
+            override fun onProgressChanged(view: WebView, value: Int) { progress.progress=value; progress.visibility=if(config.features.optBoolean("showProgressBar", true) && value<100) View.VISIBLE else View.GONE }
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 if (!config.features.optBoolean("fileUpload", true)) return false
                 fileCallback?.onReceiveValue(null); fileCallback=callback
@@ -150,8 +160,9 @@ class MainActivity : AppCompatActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 4101) {
             val request = pendingWebPermission
-            if (request != null && grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) request.grant(request.resources) else request?.deny()
+            if (request != null && grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) request.grant(pendingWebResources) else request?.deny()
             pendingWebPermission = null
+            pendingWebResources = emptyArray()
         } else if (requestCode == 4102) {
             val origin = pendingGeoOrigin
             pendingGeoCallback?.invoke(origin, grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED, false)
