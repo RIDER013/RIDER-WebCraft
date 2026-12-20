@@ -14,11 +14,15 @@ import com.google.android.gms.ads.LoadAdError
 
 object AdsControllerFactory {
     fun create(activity: Activity, config: AppConfig): TemplateAdsController {
+        val ads = config.raw.optJSONObject("ads")
+        if (ads?.optBoolean("enabled") != true) return object : TemplateAdsController {
+            override fun attach(container: LinearLayout) = Unit
+            override fun onPageLoaded() = Unit
+        }
         MobileAds.initialize(activity)
         return object : TemplateAdsController {
             private var pageLoads = 0
             private var interstitial: InterstitialAd? = null
-            private val ads = config.raw.optJSONObject("ads")
             private val every = (ads?.optInt("interstitialEveryNPageLoads", 0) ?: 0).coerceAtLeast(0)
             private val interstitialId = ads?.optString("interstitialUnitId").orEmpty()
 
