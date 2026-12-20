@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
-import android.app.DownloadManager
 import android.content.Context
-import android.net.Uri
-import android.os.Environment
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -14,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import com.example.data.ProjectEntity
+import com.example.data.BuildApi
 import com.example.ui.components.RiderCard
 import com.example.ui.components.StatusBadge
 import com.example.ui.theme.*
@@ -40,6 +39,8 @@ fun ProjectDetailScreen(
 ) {
     var showWebsitePreview by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var downloadingApk by remember { mutableStateOf(false) }
 
     if (showWebsitePreview && project.isBuiltInWebsite && project.websiteHtml.isNotBlank()) {
         Dialog(onDismissRequest = { showWebsitePreview = false }) {
@@ -137,19 +138,31 @@ fun ProjectDetailScreen(
                     if (project.buildDownloadUrl.isNotBlank()) {
                         Button(
                             onClick = {
-                                runCatching {
-                                    val request = DownloadManager.Request(Uri.parse(project.buildDownloadUrl))
-                                        .setTitle(project.appName + " APK package")
-                                        .setDescription("Downloading the generated APK ZIP package")
-                                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                        .setDestinationInExternalPublicDir(
-                                            Environment.DIRECTORY_DOWNLOADS,
-                                            project.packageId.replace(".", "-") + "-webcraft.zip"
-                                        )
-                                    (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-                                    Toast.makeText(context, "APK package download started", Toast.LENGTH_SHORT).show()
-                                }.onFailure {
-                                    Toast.makeText(context, "Unable to start download", Toast.LENGTH_SHORT).show()
+                                if (!downloadingApk) {
+                                    downloadingApk = true
+                                    scope.launch {
+                                        try {
+                                            val endpoint = context.getSharedPreferences(
+                                                "rider_webcraft_settings", Context.MODE_PRIVATE
+                                            ).getString("build_api_url", "").orEmpty()
+                                            val location = BuildApi.downloadApk(
+                                                context, endpoint, project.buildDownloadUrl, project.packageId
+                                            )
+                                            Toast.makeText(
+                                                context,
+                                                if (location.startsWith("content://")) "APK saved in Downloads."
+                                                else "APK saved in app Downloads: $location",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } catch (error: Exception) {
+                                            Toast.makeText(
+                                                context, error.message ?: "Unable to download APK.",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } finally {
+                                            downloadingApk = false
+                                        }
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -158,7 +171,7 @@ fun ProjectDetailScreen(
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null, tint = Color.Black)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Download APK Package (ZIP)", color = Color.Black, fontWeight = FontWeight.Bold)
+                            Text(if (downloadingApk) "Preparing APK..." else "Download APK", color = Color.Black, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Button(
@@ -190,7 +203,7 @@ fun ProjectDetailScreen(
                     }
                     if (project.buildDownloadUrl.isNotBlank()) {
                         Text(
-                            "The download is a ZIP file. Extract it to find the APK inside.",
+                            "WebCraft extracts the APK from the build package and saves it in Downloads.",
                             color = RiderTextSecondary,
                             fontSize = 11.sp
                         )
