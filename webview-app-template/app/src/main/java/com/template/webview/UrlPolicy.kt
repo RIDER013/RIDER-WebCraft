@@ -10,6 +10,7 @@ class UrlPolicy(private val mainHost: String, allowedHosts: Set<String>, private
     fun decide(raw: String): UrlDecision {
         val uri = try { URI(raw.trim().replace(" ", "%20")) } catch (_: Exception) { return UrlDecision.BLOCKED }
         val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return UrlDecision.BLOCKED
+        if ((scheme == "https" || scheme == "http") && (uri.host.isNullOrBlank() || uri.rawUserInfo != null)) return UrlDecision.BLOCKED
         return when (scheme) {
             "https", "http" -> if (uri.host?.lowercase(Locale.ROOT) in hosts) UrlDecision.INTERNAL else if (externalLinks) UrlDecision.EXTERNAL else UrlDecision.INTERNAL
             "tel", "mailto", "sms", "geo" -> UrlDecision.EXTERNAL
