@@ -5,6 +5,11 @@ on:
     paths:
       - 'webview-app-template/**'
       - '.github/workflows/build-webview-app-template.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'webview-app-template/**'
+      - '.github/workflows/build-webview-app-template.yml'
   workflow_dispatch:
 permissions:
   contents: read
