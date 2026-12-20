@@ -109,7 +109,7 @@ fun CreateAppWizard(
                         scaled.compress(Bitmap.CompressFormat.PNG, 100, stream)
                         stream.toByteArray()
                     }
-                    if (bytes.size <= 45 * 1024) { encoded = bytes; break }
+                    if (bytes.size <= 42 * 1024) { encoded = bytes; break }
                 }
                 require(encoded != null) { "Choose a simpler icon image; the compressed PNG is still too large." }
                 val folder = File(context.filesDir, "webcraft-icons").apply { mkdirs() }
