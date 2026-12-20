@@ -22,4 +22,4 @@ This Cloudflare Worker keeps the GitHub Actions token on the server. Never put a
 - `GET /status?id=<requestId>` — reports queued/building/completed/failed and a download endpoint.
 - `GET /download?id=<requestId>` — returns the GitHub Actions artifact ZIP containing the APK.
 
-The Worker validates app name, HTTPS URLs, package IDs, HTML size and theme color. Add Cloudflare rate limiting / abuse protection before making the endpoint public. This first implementation does not provide user accounts or quotas; do not treat it as a public commercial service until those controls are configured.
+The Worker validates app name, HTTPS URLs, package IDs, HTML size and theme color. `backend/wrangler.toml` configures a per-IP build limit of 3 requests per 60 seconds through a Cloudflare rate-limit binding. Review and adjust the limit for your deployment. This first implementation does not provide user accounts, billing, or per-customer quotas; do not treat it as a public commercial service until account-level abuse controls are added.
