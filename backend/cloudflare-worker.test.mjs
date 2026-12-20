@@ -290,3 +290,26 @@ test("status and download reject missing request IDs", async () => {
   assert.equal(status.status, 400);
   assert.equal(download.status, 400);
 });
+
+
+test("build rejects malformed HTTPS URLs and embedded credentials", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("GitHub must not be called for an invalid website URL");
+  };
+  try {
+    for (const websiteUrl of ["https://", "https://user:password@example.com", "http://example.com"]) {
+      const response = await worker.fetch(
+        makeRequest("/build", {
+          method: "POST",
+          body: { appName: "Demo", packageId: "com.example.demo", websiteUrl }
+        }),
+        makeEnv()
+      );
+      assert.equal(response.status, 400, websiteUrl);
+      assert.match((await response.json()).error, /valid HTTPS/i);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
