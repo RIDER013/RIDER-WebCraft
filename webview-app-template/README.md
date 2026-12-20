@@ -22,7 +22,7 @@ From this directory, use the repository's root wrapper:
 ``
 For buildSrc validation:
 ```bash
-../../gradlew -p buildSrc test
+../gradlew -p buildSrc test
 ``
 
 ## Tests
