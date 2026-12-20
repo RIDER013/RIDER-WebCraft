@@ -116,6 +116,7 @@ export default {
         const websiteUrl = String(body.websiteUrl || "").trim();
         const websiteHtmlB64 = String(body.websiteHtmlB64 || "");
         const iconPngB64 = String(body.iconPngB64 || "");
+        const splashImageB64 = String(body.splashImageB64 || "");
         const themeColor = String(body.themeColor || "#55B8F2");
         const statusBarAppearance = String(body.statusBarAppearance || "Dark");
 
@@ -125,6 +126,8 @@ export default {
         if (websiteUrl && !validWebsiteUrl(websiteUrl)) return json({ error: "Enter a valid HTTPS website URL without embedded credentials" }, 400);
         if (websiteHtmlB64.length > 60000) return json({ error: "Built-in website is too large" }, 413);
         if (iconPngB64.length > 60000) return json({ error: "Launcher icon is too large" }, 413);
+        if (splashImageB64.length > 36000) return json({ error: "Splash image is too large" }, 413);
+        if (websiteHtmlB64.length + iconPngB64.length + splashImageB64.length > 130000) return json({ error: "Combined website and image data is too large" }, 413);
         if (!/^#[0-9A-Fa-f]{6}$/.test(themeColor)) return json({ error: "Invalid theme color" }, 400);
         if (!["Dark", "Light", "Transparent"].includes(statusBarAppearance)) return json({ error: "Invalid status bar style" }, 400);
 
@@ -140,6 +143,7 @@ export default {
               website_url: websiteUrl,
               website_html_b64: websiteHtmlB64,
               icon_png_b64: iconPngB64,
+              splash_image_b64: splashImageB64,
               theme_color: themeColor,
               pull_to_refresh: String(!!body.pullToRefresh),
               offline_screen: String(!!body.offlineScreen),
