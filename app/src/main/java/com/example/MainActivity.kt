@@ -137,10 +137,12 @@ class MainActivity : ComponentActivity() {
 
                         composable(Screen.CreateApp.route) {
                             CreateAppWizard(
-                                onSaveProject = { appName, websiteUrl, packageId, appDescription, iconUri, splashScreenUri, themeColor, statusBarAppearance, pullToRefresh, offlineScreen, externalLinkHandling, fileUpload, fileDownload, backButtonHandling, nativeShare, cameraPermission, micPermission, status ->
+                                onSaveProject = { appName, websiteUrl, websiteHtml, isBuiltInWebsite, packageId, appDescription, iconUri, splashScreenUri, themeColor, statusBarAppearance, pullToRefresh, offlineScreen, externalLinkHandling, fileUpload, fileDownload, backButtonHandling, nativeShare, cameraPermission, micPermission, status ->
                                     viewModel.saveProject(
                                         appName = appName,
                                         websiteUrl = websiteUrl,
+                                        websiteHtml = websiteHtml,
+                                        isBuiltInWebsite = isBuiltInWebsite,
                                         packageId = packageId,
                                         appDescription = appDescription,
                                         iconUri = iconUri,
