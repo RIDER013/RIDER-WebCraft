@@ -9,8 +9,8 @@ object AndroidStringEscaper {
                 '"' -> append("\\\"")
                 '@' -> if (index == 0) append("\\@") else append(c)
                 '?' -> if (index == 0) append("\\?") else append(c)
-                '<' -> append("\\u003c")
-                '&' -> append("\\u0026")
+                '<' -> append("&lt;")
+                '&' -> append("&amp;")
                 else -> append(c)
             }
         }
