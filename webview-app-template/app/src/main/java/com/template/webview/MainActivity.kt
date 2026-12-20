@@ -5,6 +5,9 @@ import android.app.DownloadManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.provider.MediaStore
+import java.io.File
+import androidx.core.content.FileProvider
 import android.os.Bundle
 import android.view.View
 import android.webkit.*
@@ -23,12 +26,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var adsController: TemplateAdsController
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraUri: Uri? = null
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
-    private val filePicker = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        fileCallback?.onReceiveValue(uris.toTypedArray()); fileCallback = null
+    private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val selected = if (result.resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data) else null
+        val finalUris = selected ?: if (result.resultCode == RESULT_OK) pendingCameraUri?.let { arrayOf(it) } else null
+        fileCallback?.onReceiveValue(finalUris)
+        fileCallback = null
+        pendingCameraUri = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -138,8 +146,28 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(view: WebView, value: Int) { progress.progress=value; progress.visibility=if(config.features.optBoolean("showProgressBar", true) && value<100) View.VISIBLE else View.GONE }
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 if (!config.features.optBoolean("fileUpload", true)) return false
-                fileCallback?.onReceiveValue(null); fileCallback=callback
-                filePicker.launch("*/*")
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                val chooserIntent = params.createIntent()
+                if (config.permissions.optBoolean("camera") && params.isCaptureEnabled) {
+                    try {
+                        val captureDir = File(cacheDir, "web_uploads").apply { mkdirs() }
+                        val captureFile = File.createTempFile("web_capture_", ".jpg", captureDir)
+                        val captureUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", captureFile)
+                        pendingCameraUri = captureUri
+                        val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                            .putExtra(MediaStore.EXTRA_OUTPUT, captureUri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                        val chooser = Intent.createChooser(chooserIntent, "Choose file")
+                        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
+                        filePicker.launch(chooser)
+                    } catch (_: Exception) {
+                        pendingCameraUri = null
+                        filePicker.launch(chooserIntent)
+                    }
+                } else {
+                    filePicker.launch(chooserIntent)
+                }
                 return true
             }
         }
