@@ -37,7 +37,6 @@ android {
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     sourceSets["main"].assets.directories.add(rootProject.file("app-config-assets").absolutePath)
-    sourceSets["main"].java.directories.add(file(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java").absolutePath)
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
 }
 tasks.register("copyAppConfig") {
@@ -97,6 +96,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
-    if (ads.optBoolean("enabled")) implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
 }
