@@ -95,5 +95,75 @@ object BuildApi {
         }
     }
 
+
+    suspend fun downloadApk(context: Context, baseUrl: String, downloadUrl: String, packageId: String): String =
+        withContext(Dispatchers.IO) {
+            val base = java.net.URL(normalize(baseUrl))
+            val target = java.net.URL(downloadUrl)
+            require(target.protocol == "https" && target.host.equals(base.host, true) && target.port == base.port) {
+                "The download link does not match the configured build service."
+            }
+            val request = Request.Builder().url(target).get().build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IllegalStateException("APK download failed (" + response.code + ")")
+                val body = response.body ?: throw IllegalStateException("The build service returned an empty download.")
+                val safeName = packageId.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".apk"
+                val output: java.io.OutputStream
+                var mediaUri: android.net.Uri? = null
+                var file: File? = null
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                        put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    mediaUri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: throw IllegalStateException("Unable to create the APK download file.")
+                    output = context.contentResolver.openOutputStream(mediaUri!!)
+                        ?: throw IllegalStateException("Unable to open the APK download file.")
+                } else {
+                    val directory = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "")
+                    if (!directory.exists() && !directory.mkdirs()) throw IllegalStateException("Unable to create the APK download folder.")
+                    file = File(directory, safeName)
+                    output = FileOutputStream(file!!)
+                }
+                try {
+                    var found = false
+                    output.use { destination ->
+                        ZipInputStream(body.byteStream()).use { zip ->
+                            while (true) {
+                                val entry = zip.nextEntry ?: break
+                                if (!entry.isDirectory && entry.name.substringAfterLast('/').endsWith(".apk", true)) {
+                                    var total = 0L
+                                    val buffer = ByteArray(8192)
+                                    while (true) {
+                                        val count = zip.read(buffer)
+                                        if (count < 0) break
+                                        total += count
+                                        if (total > 250L * 1024L * 1024L) throw IllegalStateException("The APK exceeds the 250 MB safety limit.")
+                                        destination.write(buffer, 0, count)
+                                    }
+                                    found = true
+                                    break
+                                }
+                                zip.closeEntry()
+                            }
+                        }
+                    }
+                    if (!found) throw IllegalStateException("No APK file was found in the build package.")
+                    if (mediaUri != null) {
+                        val values = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                        context.contentResolver.update(mediaUri!!, values, null, null)
+                        mediaUri.toString()
+                    } else file!!.absolutePath
+                } catch (error: Exception) {
+                    mediaUri?.let { context.contentResolver.delete(it, null, null) }
+                    file?.delete()
+                    throw error
+                }
+            }
+        }
+
     private fun normalize(value: String): String = value.trim().trimEnd('/')
 }
