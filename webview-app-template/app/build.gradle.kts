@@ -85,6 +85,10 @@ tasks.register("generateIcons") {
         val any=file("src/main/res/mipmap-anydpi-v26"); any.mkdirs()
         File(any,"ic_launcher.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
         File(any,"ic_launcher_round.xml").writeText("<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/theme_color\"/><foreground android:drawable=\"@mipmap/ic_launcher\"/></adaptive-icon>")
+        val showLogo = config.optJSONObject("splash")?.optBoolean("showLogo", true) ?: true
+        val splashIcon = if (showLogo) "@mipmap/ic_launcher" else "@drawable/splash_empty"
+        val values = file("src/main/res/values"); values.mkdirs()
+        File(values, "template_splash.xml").writeText("<resources><style name=\"Theme.App.Starting\" parent=\"Theme.SplashScreen\"><item name=\"windowSplashScreenBackground\">@color/splash_background</item><item name=\"windowSplashScreenAnimatedIcon\">$splashIcon</item><item name=\"postSplashScreenTheme\">@style/AppTheme</item></style></resources>")
     }
 }
 dependencies {
