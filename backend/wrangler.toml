@@ -9,8 +9,10 @@ GITHUB_REPO = "RIDER-WebCraft"
 GITHUB_BRANCH = "main"
 WORKFLOW_FILE = "build-customer-apk.yml"
 
-[[unsafe.bindings]]
+[[ratelimits]]
 name = "BUILD_LIMITER"
-type = "ratelimit"
 namespace_id = "1001"
-simple = { limit = 3, period = 60 }
+
+[ratelimits.simple]
+limit = 3
+period = 60
