@@ -52,18 +52,20 @@ object BuildApi {
                 val iconFile = File(project.iconUri)
                 require(iconFile.isFile) { "The selected app icon is no longer available. Choose it again." }
                 val iconBytes = iconFile.readBytes()
-                require(iconBytes.size <= 42 * 1024) { "The app icon is too large. Choose it again." }
+                require(iconBytes.size <= 15 * 1024) { "The app icon is too large. Choose an image under 15 KB." }
                 android.util.Base64.encodeToString(iconBytes, android.util.Base64.NO_WRAP)
             }
             put("iconPngB64", iconBase64)
-            val splashBase64 = if (project.splashScreenUri.isBlank()) "" else {
+            val splashBase64 = if (project.splashScreenUri.isBlank() || project.splashScreenUri == "Branded Dark") "" else {
                 val splashFile = File(project.splashScreenUri)
                 require(splashFile.isFile) { "The selected splash image is no longer available. Choose it again." }
                 val splashBytes = splashFile.readBytes()
-                require(splashBytes.size <= 24 * 1024) { "The splash image is too large. Choose it again." }
+                require(splashBytes.size <= 10 * 1024) { "The splash image is too large. Choose an image under 10 KB." }
                 android.util.Base64.encodeToString(splashBytes, android.util.Base64.NO_WRAP)
             }
             put("splashImageB64", splashBase64)
+            require(htmlBase64.length <= 25000) { "Built-in website content is too large. Shorten the page content." }
+            require(htmlBase64.length + iconBase64.length + splashBase64.length <= 54000) { "Website and images are too large together. Reduce the website content or image sizes." }
             put("themeColor", when (project.themeColor) {
                 "Emerald" -> "#16A36A"
                 "Amber" -> "#D99A19"
