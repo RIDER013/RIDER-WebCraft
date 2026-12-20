@@ -1,0 +1,17 @@
+{
+  "appName": "My Website",
+  "applicationId": "com.example.mywebsite",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "websiteUrl": "https://example.org",
+  "allowedHosts": [],
+  "themeColor": "#202124",
+  "statusBarStyle": "light",
+  "userAgentSuffix": "",
+  "features": {"pullToRefresh":true,"offlineScreen":true,"openExternalLinksInBrowser":true,"fileUpload":true,"fileDownload":true,"nativeShare":true,"backButtonHistory":true,"showProgressBar":true,"javascript":true},
+  "permissions": {"camera":false,"microphone":false,"location":false},
+  "splash": {"backgroundColor":"#202124","showLogo":true},
+  "offline": {"title":"You are offline","message":"Check your internet connection and try again.","buttonText":"Retry"},
+  "ads": {"enabled":false,"bannerUnitId":"ca-app-pub-3940256099942544/9214589741","interstitialUnitId":"ca-app-pub-3940256099942544/1033173712","interstitialEveryNPageLoads":5},
+  "adMobAppId":"ca-app-pub-3940256099942544~3347511713"
+}
