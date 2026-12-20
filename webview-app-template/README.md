@@ -43,3 +43,5 @@ JVM tests cover config validation, URL policy, native share request validation a
 - **Signing**: configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as GitHub Actions secrets before running the signed release workflow.
 
 See [DOCUMENTATION.md](DOCUMENTATION.md) for full reskinning, signing and Play Store guidance.
+
+<!-- CI verification after AdMob source-set fix -->
