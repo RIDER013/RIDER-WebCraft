@@ -10,7 +10,7 @@ RIDER WebCraft is an Android app that lets a user create a simple website or wra
   - Existing HTTPS website URL.
   - Built-in responsive landing page editor with heading, description, about text and an optional contact link.
 - Preview for built-in pages inside WebCraft.
-- App name, package ID, theme selection and optional custom launcher icon upload (PNG/JPG; optimized and resized for Android densities).
+- App name, package ID, theme selection, optional custom launcher icon, and optional custom splash image.
 - Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share via a WebView URL scheme.
 - Cloud build request client with status refresh and downloadable build package.
 
@@ -43,7 +43,7 @@ The customer Android template is in `builder-template/`. The workflow `.github/w
 ## Current limitations
 
 - The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom splash-image upload is not implemented yet; the customer app currently uses the Android default launch screen.
+- Custom splash images are displayed as a full-screen loading overlay until the website finishes its first load.
 - Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.
 - When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
 - The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
