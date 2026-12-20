@@ -382,8 +382,6 @@ fun CreateAppWizard(
                                 FeatureSwitchItem("File Download", "Allow downloading files directly to device", fileDownload) { fileDownload = it }
                                 FeatureSwitchItem("Android Back Button", "Support hardware back button navigation", backButtonHandling) { backButtonHandling = it }
                                 FeatureSwitchItem("Native Share", "Enable native share sheet integration", nativeShare) { nativeShare = it }
-                                FeatureSwitchItem("Camera Permission", "Optional camera access for web QR/photos", cameraPermission) { cameraPermission = it }
-                                FeatureSwitchItem("Microphone Permission", "Optional mic access for audio recording", micPermission) { micPermission = it }
                             }
                         }
                     }
