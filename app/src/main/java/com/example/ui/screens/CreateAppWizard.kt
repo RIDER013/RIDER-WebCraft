@@ -120,7 +120,47 @@ fun CreateAppWizard(
             }.onFailure { iconError = it.message ?: "Unable to use this image." }
         }
     }
-    var splashStyle by remember { mutableStateOf("Branded Dark") }
+    var selectedSplashPath by remember { mutableStateOf("") }
+    var splashError by remember { mutableStateOf("") }
+    val splashPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val sourceBytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 10 * 1024 * 1024) { "Image must be 10 MB or smaller." }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } ?: error("Unable to read selected splash image.")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size, bounds)
+                require(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096) { "Image dimensions must be 1–4096 pixels." }
+                val decoded = BitmapFactory.decodeByteArray(sourceBytes, 0, sourceBytes.size) ?: error("Unsupported image format.")
+                val scale = minOf(1f, 1280f / maxOf(decoded.width, decoded.height))
+                val scaled = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+                var encoded: ByteArray? = null
+                for (quality in listOf(85, 75, 65, 55, 45)) {
+                    val bytes = ByteArrayOutputStream().use { stream ->
+                        scaled.compress(Bitmap.CompressFormat.JPEG, quality, stream)
+                        stream.toByteArray()
+                    }
+                    if (bytes.size <= 24 * 1024) { encoded = bytes; break }
+                }
+                require(encoded != null) { "Choose a simpler splash image; it must compress below 24 KB." }
+                val folder = File(context.filesDir, "webcraft-splashes").apply { mkdirs() }
+                val target = File(folder, "splash-${UUID.randomUUID()}.jpg")
+                target.writeBytes(encoded!!)
+                selectedSplashPath = target.absolutePath
+                splashError = ""
+            }.onFailure { splashError = it.message ?: "Unable to use this splash image." }
+        }
+    }
 
     // Step 3 State: Features
     var pullToRefresh by remember { mutableStateOf(true) }
@@ -314,7 +354,7 @@ fun CreateAppWizard(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Choose your app theme color and Android status bar style. Custom icon upload is not included in this preview.",
+                                    text = "Choose your app theme, launcher icon, and optional startup image.",
                                     fontSize = 12.sp,
                                     color = RiderTextSecondary
                                 )
@@ -329,6 +369,16 @@ fun CreateAppWizard(
                                 }
                                 Text(if (selectedIconPath.isBlank()) "Optional. Choose a square image for the Android launcher icon." else "Custom icon selected.", fontSize = 11.sp, color = RiderTextSecondary)
                                 if (iconError.isNotBlank()) Text(iconError, color = RiderError, fontSize = 11.sp)
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Text("Custom Splash Screen (PNG/JPG)", fontSize = 13.sp, color = RiderTextSecondary, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(onClick = { splashPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Default.Wallpaper, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (selectedSplashPath.isBlank()) "Choose Splash Image" else "Change Splash Image")
+                                }
+                                Text(if (selectedSplashPath.isBlank()) "Optional. Shown while the website loads. Wide images work best." else "Custom splash image selected.", fontSize = 11.sp, color = RiderTextSecondary)
+                                if (splashError.isNotBlank()) Text(splashError, color = RiderError, fontSize = 11.sp)
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 // Live Visual Preview Card
@@ -471,6 +521,7 @@ fun CreateAppWizard(
                                 SummaryRow("Package ID", packageId)
                                 SummaryRow("Theme Color", selectedThemeColor)
                                 SummaryRow("Status Bar", statusBarAppearance)
+                                SummaryRow("Splash Screen", if (selectedSplashPath.isBlank()) "Default" else "Custom image")
                                 SummaryRow("Features Enabled", listOf(
                                     if (pullToRefresh) "Pull Refresh" else null,
                                     if (offlineScreen) "Offline Screen" else null,
@@ -511,7 +562,7 @@ fun CreateAppWizard(
                                             if (websiteMode == "built_in") WebsiteHtml.build(appName, websiteHeadline, websiteSubtitle, websiteAbout, websiteButtonText, websiteButtonUrl, when (selectedThemeColor) { "Emerald" -> "#16A36A"; "Amber" -> "#D99A19"; "Violet" -> "#805AD5"; "Electric Blue" -> "#2875E8"; else -> "#55B8F2" }) else "",
                                             websiteMode == "built_in",
                                             packageId, appDescription,
-                                            selectedIconPath, splashStyle, selectedThemeColor, statusBarAppearance,
+                                            selectedIconPath, selectedSplashPath, selectedThemeColor, statusBarAppearance,
                                             pullToRefresh, offlineScreen, externalLinkHandling,
                                             fileUpload, fileDownload, backButtonHandling, nativeShare,
                                             cameraPermission, micPermission, "Draft"
