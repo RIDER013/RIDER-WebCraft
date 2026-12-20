@@ -35,7 +35,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ../../gradlew assembleRelease bundleRelease
+          ../gradlew assembleRelease bundleRelease
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose webview-app-template/app/build/outputs/apk/release/app-release.apk
