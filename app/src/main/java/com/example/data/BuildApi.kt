@@ -48,6 +48,14 @@ object BuildApi {
             put("packageId", project.packageId)
             put("websiteUrl", if (project.isBuiltInWebsite) "" else project.websiteUrl)
             put("websiteHtmlB64", htmlBase64)
+            val iconBase64 = if (project.iconUri.isBlank()) "" else {
+                val iconFile = File(project.iconUri)
+                require(iconFile.isFile) { "The selected app icon is no longer available. Choose it again." }
+                val iconBytes = iconFile.readBytes()
+                require(iconBytes.size <= 45 * 1024) { "The app icon is too large. Choose it again." }
+                android.util.Base64.encodeToString(iconBytes, android.util.Base64.NO_WRAP)
+            }
+            put("iconPngB64", iconBase64)
             put("themeColor", when (project.themeColor) {
                 "Emerald" -> "#16A36A"
                 "Amber" -> "#D99A19"
