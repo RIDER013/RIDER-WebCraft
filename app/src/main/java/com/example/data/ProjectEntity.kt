@@ -11,6 +11,8 @@ data class ProjectEntity(
     val websiteUrl: String,
     val websiteHtml: String = "",
     val isBuiltInWebsite: Boolean = false,
+    val buildRequestId: String = "",
+    val buildDownloadUrl: String = "",
     val packageId: String,
     val appDescription: String,
     val iconUri: String = "",
