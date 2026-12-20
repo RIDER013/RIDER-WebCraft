@@ -5,13 +5,13 @@ object ConfigTools {
     fun escapeAndroidString(value: String): String = buildString {
         value.forEachIndexed { index, character ->
             when (character) {
-                '\\\\' -> append("\\\\\\\\")
-                '\\'' -> append("\\\\'")
-                '"' -> append("\\\\\\"")
-                '@' -> if (index == 0) append("\\\\@") else append(character)
-                '?' -> if (index == 0) append("\\\\?") else append(character)
-                '<' -> append("\\\\u003c")
-                '&' -> append("\\\\u0026")
+                '\\' -> { append('\\'); append('\\') }
+                '\'' -> { append('\\'); append('\'') }
+                '"' -> { append('\\'); append('"') }
+                '@' -> if (index == 0) { append('\\'); append('@') } else append(character)
+                '?' -> if (index == 0) { append('\\'); append('?') } else append(character)
+                '<' -> { append('\\'); append("u003c") }
+                '&' -> { append('\\'); append("u0026") }
                 else -> append(character)
             }
         }
