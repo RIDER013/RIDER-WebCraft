@@ -56,6 +56,14 @@ object BuildApi {
                 android.util.Base64.encodeToString(iconBytes, android.util.Base64.NO_WRAP)
             }
             put("iconPngB64", iconBase64)
+            val splashBase64 = if (project.splashScreenUri.isBlank()) "" else {
+                val splashFile = File(project.splashScreenUri)
+                require(splashFile.isFile) { "The selected splash image is no longer available. Choose it again." }
+                val splashBytes = splashFile.readBytes()
+                require(splashBytes.size <= 24 * 1024) { "The splash image is too large. Choose it again." }
+                android.util.Base64.encodeToString(splashBytes, android.util.Base64.NO_WRAP)
+            }
+            put("splashImageB64", splashBase64)
             put("themeColor", when (project.themeColor) {
                 "Emerald" -> "#16A36A"
                 "Amber" -> "#D99A19"
