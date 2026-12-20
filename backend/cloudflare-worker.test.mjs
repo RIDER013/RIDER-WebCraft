@@ -112,3 +112,38 @@ test("build enforces the request content-length limit", async () => {
   );
   assert.equal(response.status, 413);
 });
+
+
+test("build enforces the body limit even without a Content-Length header", async () => {
+  const oversized = "x".repeat(100001);
+  const request = new Request("https://worker.test/build", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: oversized
+  });
+  assert.equal(request.headers.has("Content-Length"), false);
+  const response = await worker.fetch(request, makeEnv());
+  assert.equal(response.status, 413);
+});
+
+test("build returns a client error for malformed JSON", async () => {
+  const request = new Request("https://worker.test/build", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{not-json"
+  });
+  const response = await worker.fetch(request, makeEnv());
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /invalid json/i);
+});
+
+test("build rejects JSON arrays instead of treating them as request objects", async () => {
+  const request = new Request("https://worker.test/build", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "[]"
+  });
+  const response = await worker.fetch(request, makeEnv());
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /json object/i);
+});
