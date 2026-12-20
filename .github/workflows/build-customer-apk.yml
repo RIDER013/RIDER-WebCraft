@@ -28,6 +28,10 @@ on:
         description: Optional PNG launcher icon, base64 encoded
         required: false
         type: string
+      splash_image_b64:
+        description: Optional JPEG splash image, base64 encoded
+        required: false
+        type: string
       theme_color:
         description: Hex theme color
         required: true
@@ -97,7 +101,6 @@ jobs:
           gradle-version: '8.9'
 
       - name: Install image tooling
-        if: ${{ inputs.icon_png_b64 != '' }}
         run: python3 -m pip install --user Pillow
 
       - name: Validate and generate customer app
@@ -107,6 +110,7 @@ jobs:
           WEBSITE_URL: ${{ inputs.website_url }}
           WEBSITE_HTML_B64: ${{ inputs.website_html_b64 }}
           ICON_PNG_B64: ${{ inputs.icon_png_b64 }}
+          SPLASH_IMAGE_B64: ${{ inputs.splash_image_b64 }}
           THEME_COLOR: ${{ inputs.theme_color }}
           PULL_TO_REFRESH: ${{ inputs.pull_to_refresh }}
           OFFLINE_SCREEN: ${{ inputs.offline_screen }}
@@ -125,6 +129,7 @@ jobs:
           url = os.environ.get("WEBSITE_URL", "").strip()
           html_b64 = os.environ.get("WEBSITE_HTML_B64", "").strip()
           icon_b64 = os.environ.get("ICON_PNG_B64", "").strip()
+          splash_b64 = os.environ.get("SPLASH_IMAGE_B64", "").strip()
           if not name or len(name) > 40:
               raise SystemExit("App name must contain 1-40 characters")
           if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", package_id):
@@ -142,6 +147,10 @@ jobs:
               raise SystemExit("Built-in website is too large")
           if len(icon_b64) > 60000:
               raise SystemExit("Launcher icon is too large")
+          if len(splash_b64) > 36000:
+              raise SystemExit("Splash image is too large")
+          if len(html_b64) + len(icon_b64) + len(splash_b64) > 130000:
+              raise SystemExit("Combined website and image data is too large")
           if os.environ["STATUS_BAR_APPEARANCE"] not in ("Dark", "Light", "Transparent"):
               raise SystemExit("Invalid status bar style")
           out = pathlib.Path("customer-app")
@@ -159,6 +168,7 @@ jobs:
               "__ENABLE_FILE_DOWNLOAD__": os.environ["FILE_DOWNLOAD"].lower(),
               "__HANDLE_BACK_BUTTON__": os.environ["BACK_BUTTON_HANDLING"].lower(),
               "__STATUS_BAR_APPEARANCE__": json.dumps(os.environ["STATUS_BAR_APPEARANCE"]),
+              "__ENABLE_CUSTOM_SPLASH__": str(bool(splash_b64)).lower(),
               "__THEME_COLOR__": '"' + color + '"',
           }
           for old, new in replacements.items():
@@ -172,9 +182,22 @@ jobs:
               assets = out / "app/src/main/assets"
               assets.mkdir(parents=True, exist_ok=True)
               (assets / "index.html").write_bytes(base64.b64decode(html_b64, validate=True))
+          from PIL import Image
+          import io
+          splash_folder = out / "app/src/main/res/drawable-nodpi"
+          splash_folder.mkdir(parents=True, exist_ok=True)
+          if splash_b64:
+              try:
+                  splash = Image.open(io.BytesIO(base64.b64decode(splash_b64, validate=True))).convert("RGB")
+              except Exception as exc:
+                  raise SystemExit("Splash image must be a valid image") from exc
+              if splash.width < 1 or splash.height < 1 or splash.width > 4096 or splash.height > 4096:
+                  raise SystemExit("Splash image dimensions are invalid")
+              splash.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+              splash.save(splash_folder / "webcraft_splash.jpg", format="JPEG", quality=88, optimize=True)
+          else:
+              Image.new("RGB", (720, 1280), (16, 20, 28)).save(splash_folder / "webcraft_splash.jpg", format="JPEG", quality=80)
           if icon_b64:
-              from PIL import Image
-              import io
               try:
                   icon = Image.open(io.BytesIO(base64.b64decode(icon_b64, validate=True))).convert("RGBA")
               except Exception as exc:
