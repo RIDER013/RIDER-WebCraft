@@ -18,7 +18,7 @@ A self-contained native Android WebView wrapper template. Buyers edit only `app-
 ## Local build
 From this directory, use the repository's root wrapper:
 ```bash
-../../gradlew -p . testDebugUnitTest assembleDebug
+../gradlew testDebugUnitTest assembleDebug
 ``
 For buildSrc validation:
 ```bash
