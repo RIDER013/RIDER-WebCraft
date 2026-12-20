@@ -122,7 +122,7 @@ fun SettingsScreen() {
                     AboutRow("Application", "RIDER WebCraft")
                     AboutRow("Description", "Website-to-Android-App Builder")
                     AboutRow("Developer", "RIDER")
-                    AboutRow("Version", "1.0.0 (Production Build)")
+                    AboutRow("Version", "1.0.0 (Preview)")
                 }
             }
 
