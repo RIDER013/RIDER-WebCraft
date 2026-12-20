@@ -166,7 +166,7 @@ fun ProjectsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = project.websiteUrl,
+                                        text = if (project.isBuiltInWebsite) "Built-in website" else project.websiteUrl,
                                         fontSize = 12.sp,
                                         color = RiderTextSecondary,
                                         maxLines = 1
