@@ -36,8 +36,8 @@ android {
     }
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    sourceSets["main"].assets.directories.add(rootProject.file("app-config-assets"))
-    sourceSets["main"].java.directories.add(file(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java"))
+    sourceSets["main"].assets.directories.add(rootProject.file("app-config-assets").absolutePath)
+    sourceSets["main"].java.directories.add(file(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java").absolutePath)
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
 }
 tasks.register("copyAppConfig") {
