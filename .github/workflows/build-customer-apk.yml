@@ -127,6 +127,8 @@ jobs:
               raise SystemExit("Theme color must be a six-digit hex value")
           if len(html_b64) > 60000:
               raise SystemExit("Built-in website is too large")
+          if os.environ["STATUS_BAR_APPEARANCE"] not in ("Dark", "Light", "Transparent"):
+              raise SystemExit("Invalid status bar style")
           out = pathlib.Path("customer-app")
           shutil.copytree("builder-template", out)
           main = out / "app/src/main/java/com/rider/generated/MainActivity.kt"
