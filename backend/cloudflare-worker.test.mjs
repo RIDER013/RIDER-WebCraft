@@ -80,7 +80,8 @@ test("build dispatches validated inputs to the configured GitHub workflow", asyn
           websiteUrl: "https://example.com",
           pullToRefresh: true,
           nativeShare: true,
-          iconPngB64: "cG5nLXRlc3Q="
+          iconPngB64: "cG5nLXRlc3Q=",
+          splashImageB64: "anBnLXRlc3Q="
         }
       }),
       makeEnv()
@@ -98,6 +99,7 @@ test("build dispatches validated inputs to the configured GitHub workflow", asyn
     assert.equal(dispatched.inputs.pull_to_refresh, "true");
     assert.equal(dispatched.inputs.native_share, "true");
     assert.equal(dispatched.inputs.icon_png_b64, "cG5nLXRlc3Q=");
+    assert.equal(dispatched.inputs.splash_image_b64, "anBnLXRlc3Q=");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -325,4 +327,30 @@ test("build rejects malformed HTTPS URLs and embedded credentials", async () => 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("build rejects oversized splash image data before contacting GitHub", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("GitHub must not be called for an oversized splash image"); };
+  try {
+    const response = await worker.fetch(makeRequest("/build", { method: "POST", body: {
+      appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com", splashImageB64: "x".repeat(36001)
+    } }), makeEnv());
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /splash image is too large/i);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("build enforces a combined payload cap for HTML and image data", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("GitHub must not be called for an oversized combined payload"); };
+  try {
+    const response = await worker.fetch(makeRequest("/build", { method: "POST", body: {
+      appName: "Demo", packageId: "com.example.demo", websiteUrl: "https://example.com",
+      websiteHtmlB64: "h".repeat(60000), iconPngB64: "i".repeat(60000), splashImageB64: "s".repeat(20000)
+    } }), makeEnv());
+    assert.equal(response.status, 413);
+    assert.match((await response.json()).error, /combined/i);
+  } finally { globalThis.fetch = originalFetch; }
 });
