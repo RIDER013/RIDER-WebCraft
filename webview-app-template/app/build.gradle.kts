@@ -94,6 +94,9 @@ tasks.register("generateIcons") {
         val splashIcon = if (showLogo) "@mipmap/ic_launcher" else "@drawable/splash_empty"
         val values = file("src/main/res/values"); values.mkdirs()
         File(values, "template_splash.xml").writeText("<resources><style name=\"Theme.App.Starting\" parent=\"Theme.SplashScreen\"><item name=\"windowSplashScreenBackground\">@color/splash_background</item><item name=\"windowSplashScreenAnimatedIcon\">$splashIcon</item><item name=\"postSplashScreenTheme\">@style/AppTheme</item></style></resources>")
+        listOf(File(any, "ic_launcher.xml"), File(any, "ic_launcher_round.xml"), File(values, "template_splash.xml")).forEach {
+            javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it)
+        }
     }
 }
 dependencies {
