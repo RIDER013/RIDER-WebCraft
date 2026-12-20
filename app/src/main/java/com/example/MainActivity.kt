@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val viewModel: RiderViewModel = viewModel()
                 val projects by viewModel.projects.collectAsState()
+                val buildMessage by viewModel.buildMessage.collectAsState()
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
@@ -190,9 +191,9 @@ class MainActivity : ComponentActivity() {
                                         viewModel.deleteProject(project)
                                         navController.popBackStack()
                                     },
-                                    onUpdateStatus = { newStatus ->
-                                        viewModel.updateProjectStatus(project.id, newStatus)
-                                    }
+                                    onGenerateApk = { viewModel.generateApk(project) },
+                                    onRefreshBuildStatus = { viewModel.refreshBuildStatus(project) },
+                                    buildMessage = buildMessage
                                 )
                             } else {
                                 // Fallback loading or not found
