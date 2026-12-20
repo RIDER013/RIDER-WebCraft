@@ -14,6 +14,6 @@ data class AppConfig(val raw: JSONObject) {
         for (i in 0 until a.length()) add(a.optString(i))
     }
     companion object {
-        fun load(context: Context): AppConfig = AppConfig(JSONObject(context.assets.open("app-config.json").bufferedReader().use { it.readText() }))
+        fun load(context: Context): AppConfig = ConfigParser.load(context)
     }
 }
