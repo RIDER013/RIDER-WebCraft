@@ -50,6 +50,12 @@ export default {
       }
 
       if (request.method === "POST" && url.pathname === "/build") {
+        if (!env.BUILD_LIMITER) return json({ error: "Build rate limiter is not configured" }, 503);
+        const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+        const limit = await env.BUILD_LIMITER.limit({ key: clientIp });
+        if (!limit.success) return json({ error: "Too many build requests. Please wait one minute and try again." }, 429);
+        if (Number(request.headers.get("Content-Length") || 0) > 100000) return json({ error: "Build request is too large" }, 413);
+        if (!env.GITHUB_TOKEN) return json({ error: "Build service is not configured" }, 503);
         const body = await request.json();
         const requestId = crypto.randomUUID();
         const appName = String(body.appName || "").trim();
