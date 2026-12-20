@@ -3,9 +3,4 @@
         <item name="android:colorAccent">@color/theme_color</item>
         <item name="android:statusBarColor">@color/theme_color</item>
     </style>
-    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/theme_color</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-        <item name="postSplashScreenTheme">@style/AppTheme</item>
-    </style>
 </resources>
