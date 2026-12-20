@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import com.example.data.BuildApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +24,8 @@ fun SettingsScreen() {
     val context = LocalContext.current
     var buildApiUrl by remember { mutableStateOf(context.getSharedPreferences("rider_webcraft_settings", android.content.Context.MODE_PRIVATE).getString("build_api_url", "").orEmpty()) }
     var savedMessage by remember { mutableStateOf("") }
+    var isTestingConnection by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -86,6 +90,31 @@ fun SettingsScreen() {
                         colors = ButtonDefaults.buttonColors(containerColor = RiderSkyBlue)
                     ) {
                         Text("Save Build Service URL", color = Color.Black, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val value = buildApiUrl.trim().trimEnd('/')
+                            if (!value.startsWith("https://")) {
+                                savedMessage = "Enter and save a valid HTTPS Worker URL first."
+                            } else {
+                                isTestingConnection = true
+                                savedMessage = "Checking build service..."
+                                scope.launch {
+                                    try {
+                                        val result = BuildApi.health(value)
+                                        savedMessage = result.second
+                                    } catch (error: Exception) {
+                                        savedMessage = error.message ?: "Unable to reach the build service."
+                                    } finally {
+                                        isTestingConnection = false
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isTestingConnection
+                    ) {
+                        Text(if (isTestingConnection) "Testing Connection..." else "Test Connection")
                     }
                     if (savedMessage.isNotBlank()) {
                         Text(savedMessage, color = RiderSkyBlue, fontSize = 12.sp)
