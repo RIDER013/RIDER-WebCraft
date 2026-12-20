@@ -20,6 +20,7 @@ val ads = config.optJSONObject("ads") ?: JSONObject()
 android {
     namespace = "com.template.webview"
     compileSdk = 35
+    buildFeatures { resValues = true }
     defaultConfig { applicationId = packageId; minSdk = 24; targetSdk = 35; versionCode = versionCodeValue; versionName = versionNameValue; resValue("string", "app_name", ConfigTools.escapeAndroidString(appName)); resValue("color", "theme_color", color); resValue("color", "splash_background", splashColor) }
     signingConfigs {
         create("release") {
@@ -35,8 +36,8 @@ android {
     }
     buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
-    sourceSets["main"].java.srcDir(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java")
+    sourceSets["main"].assets.directories.add(rootProject.file("app-config-assets"))
+    sourceSets["main"].java.directories.add(file(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
 }
 tasks.register("copyAppConfig") {
