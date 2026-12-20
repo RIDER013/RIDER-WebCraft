@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            safeBrowsingEnabled = true
+            if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
             userAgentString += config.raw.optString("userAgentSuffix", "")
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
