@@ -20,6 +20,7 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
 
     val projects: StateFlow<List<ProjectEntity>>
     private val _buildMessage = MutableStateFlow("")
+    private val activeBuilds = mutableSetOf<Long>()
     val buildMessage = _buildMessage.asStateFlow()
 
     init {
@@ -133,15 +134,19 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
 
 
     fun generateApk(project: ProjectEntity) {
+        if (!activeBuilds.add(project.id)) {
+            _buildMessage.value = "A build is already running for this project. Check its status instead."
+            return
+        }
         viewModelScope.launch {
-            val context = getApplication<Application>()
-            val endpoint = context.getSharedPreferences("rider_webcraft_settings", Application.MODE_PRIVATE)
-                .getString("build_api_url", "").orEmpty()
-            if (endpoint.isBlank()) {
-                _buildMessage.value = "Build service is not configured. Add the Worker URL in Settings first."
-                return@launch
-            }
             try {
+                val context = getApplication<Application>()
+                val endpoint = context.getSharedPreferences("rider_webcraft_settings", Application.MODE_PRIVATE)
+                    .getString("build_api_url", "").orEmpty()
+                if (endpoint.isBlank()) {
+                    _buildMessage.value = "Build service is not configured. Add the Worker URL in Settings first."
+                    return@launch
+                }
                 _buildMessage.value = "Sending your app configuration to the secure build service..."
                 val submission = BuildApi.submit(endpoint, project)
                 repository.getProjectById(project.id)?.let {
@@ -164,7 +169,7 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                                 }
                                 _buildMessage.value = "APK build completed. Download the APK package from this project."
                             } else {
-                                _buildMessage.value = "Build completed, but the download package is not available yet."
+                                _buildMessage.value = "Build completed, but the download package is not available yet. Check status again shortly."
                             }
                             return@launch
                         }
@@ -181,6 +186,8 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                 _buildMessage.value = "Build is still running. Use Check Status later to refresh."
             } catch (error: Exception) {
                 _buildMessage.value = error.message ?: "Unable to submit the build request."
+            } finally {
+                activeBuilds.remove(project.id)
             }
         }
     }
@@ -201,7 +208,11 @@ class RiderViewModel(application: Application) : AndroidViewModel(application) {
                         repository.getProjectById(project.id)?.let {
                             repository.updateProject(it.copy(status = "Completed", buildDownloadUrl = status.downloadUrl, updatedAt = System.currentTimeMillis()))
                         }
-                        _buildMessage.value = "Build completed. Download the APK package."
+                        _buildMessage.value = if (status.downloadUrl.isNotBlank()) {
+                            "Build completed. Download the APK package."
+                        } else {
+                            "Build completed, but the APK package is not available yet. Check status again shortly."
+                        }
                     }
                     "failed", "cancelled", "failure" -> {
                         repository.getProjectById(project.id)?.let {
