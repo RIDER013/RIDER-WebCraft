@@ -4,14 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +19,6 @@ import com.example.ui.theme.*
 
 @Composable
 fun SettingsScreen() {
-    var darkModeEnabled by remember { mutableStateOf(true) }
     val context = LocalContext.current
     var buildApiUrl by remember { mutableStateOf(context.getSharedPreferences("rider_webcraft_settings", android.content.Context.MODE_PRIVATE).getString("build_api_url", "").orEmpty()) }
     var savedMessage by remember { mutableStateOf("") }
@@ -47,25 +43,12 @@ fun SettingsScreen() {
             item {
                 RiderCard {
                     Text(
-                        text = "Appearance & Theme",
+                        text = "Cloud Build Service",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = RiderTextPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    SettingSwitchItem(
-                        icon = Icons.Default.DarkMode,
-                        title = "Dark Theme",
-                        subtitle = "RIDER professional dark interface",
-                        checked = darkModeEnabled,
-                        onCheckedChange = { darkModeEnabled = it }
-                    )
-                    Text(
-                        text = "Cloud Build Service",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = RiderTextPrimary
-                    )
                     Text(
                         text = "Paste the Worker URL after the RIDER WebCraft build backend is deployed.",
                         fontSize = 11.sp,
@@ -148,45 +131,6 @@ fun SettingsScreen() {
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
-    }
-}
-
-@Composable
-fun SettingSwitchItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = RiderSkyBlue)
-            Column {
-                Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = RiderTextPrimary)
-                Text(text = subtitle, fontSize = 11.sp, color = RiderTextSecondary)
-            }
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
-                checkedTrackColor = RiderSkyBlue,
-                uncheckedThumbColor = RiderTextSecondary,
-                uncheckedTrackColor = RiderSurfaceVariant
-            )
-        )
     }
 }
 
