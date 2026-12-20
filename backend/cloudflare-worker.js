@@ -57,6 +57,7 @@ export default {
         const websiteUrl = String(body.websiteUrl || "").trim();
         const websiteHtmlB64 = String(body.websiteHtmlB64 || "");
         const themeColor = String(body.themeColor || "#55B8F2");
+        const statusBarAppearance = String(body.statusBarAppearance || "Dark");
 
         if (!appName || appName.length > 40) return json({ error: "App name must contain 1-40 characters" }, 400);
         if (!validPackageId(packageId)) return json({ error: "Invalid Android package ID" }, 400);
@@ -64,6 +65,7 @@ export default {
         if (websiteUrl && (!websiteUrl.startsWith("https://") || websiteUrl.length > 2048)) return json({ error: "Only HTTPS website URLs are supported" }, 400);
         if (websiteHtmlB64.length > 60000) return json({ error: "Built-in website is too large" }, 413);
         if (!/^#[0-9A-Fa-f]{6}$/.test(themeColor)) return json({ error: "Invalid theme color" }, 400);
+        if (!["Dark", "Light", "Transparent"].includes(statusBarAppearance)) return json({ error: "Invalid status bar style" }, 400);
 
         const dispatch = await github(env, `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/actions/workflows/${env.WORKFLOW_FILE || "build-customer-apk.yml"}/dispatches`, {
           method: "POST",
@@ -84,7 +86,7 @@ export default {
               file_upload: String(!!body.fileUpload),
               file_download: String(!!body.fileDownload),
               back_button_handling: String(!!body.backButtonHandling),
-              status_bar_appearance: String(body.statusBarAppearance || "Dark")
+              status_bar_appearance: statusBarAppearance
             }
           })
         });
