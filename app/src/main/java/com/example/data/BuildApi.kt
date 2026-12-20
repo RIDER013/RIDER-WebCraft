@@ -40,6 +40,10 @@ object BuildApi {
             put("offlineScreen", project.offlineScreen)
             put("externalLinks", project.externalLinkHandling)
             put("nativeShare", project.nativeShare)
+            put("fileUpload", project.fileUpload)
+            put("fileDownload", project.fileDownload)
+            put("backButtonHandling", project.backButtonHandling)
+            put("statusBarAppearance", project.statusBarAppearance)
         }
         val request = Request.Builder()
             .url(normalize(baseUrl) + "/build")
