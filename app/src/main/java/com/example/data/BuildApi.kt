@@ -52,7 +52,7 @@ object BuildApi {
                 val iconFile = File(project.iconUri)
                 require(iconFile.isFile) { "The selected app icon is no longer available. Choose it again." }
                 val iconBytes = iconFile.readBytes()
-                require(iconBytes.size <= 45 * 1024) { "The app icon is too large. Choose it again." }
+                require(iconBytes.size <= 42 * 1024) { "The app icon is too large. Choose it again." }
                 android.util.Base64.encodeToString(iconBytes, android.util.Base64.NO_WRAP)
             }
             put("iconPngB64", iconBase64)
