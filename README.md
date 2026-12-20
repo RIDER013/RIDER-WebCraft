@@ -22,7 +22,7 @@ The app does not contain a GitHub token. A separate Cloudflare Worker keeps that
 2. Configure a fine-grained GitHub token as the Worker secret `GITHUB_TOKEN`. It needs Actions: write and Contents: read for this repository.
 3. Add Cloudflare rate limiting and abuse protection before allowing public use.
 4. Open WebCraft → Settings → Cloud Build Service and paste the deployed Worker HTTPS URL.
-5. Create a project, then choose Generate APK. The app checks the build status and downloads a ZIP package containing the generated APK.
+5. Create a project, then choose Generate APK. The app checks the build status, downloads the build archive, extracts the APK, and saves the APK in Downloads.
 
 The GitHub token must never be placed in the Android app or committed to this repository.
 
@@ -45,7 +45,7 @@ The customer Android template is in `builder-template/`. The workflow `.github/w
 - The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
 - Custom icon and splash-image uploads are not wired into the customer build yet.\n- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.\n- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
 - The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
-- Customer APKs are currently debug-signed and delivered inside a ZIP artifact. A production release-signing flow and direct APK installation/download experience still need to be added.
+- Customer APKs are currently debug-signed by the CI build and delivered through a ZIP artifact; WebCraft now extracts the APK and saves it in Downloads. A customer-owned production release-signing flow is still required before commercial distribution.
 - Physical-device testing is still required for WebView file upload/download and generated APK behavior.
 
 ## Privacy and security
