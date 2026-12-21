@@ -31,6 +31,7 @@ Run from the repository root:
 ./gradlew assembleDebug
 ./gradlew generateIcons
 ```
+Windows: ` .\\gradlew.bat testDebugUnitTest assembleDebug `
 The debug APK is written to `app/build/outputs/apk/debug/`.
 
 ## Signed release
@@ -55,4 +56,4 @@ Requests from subframes, HTTP pages, other hosts or malformed encoded values are
 - **A link opens outside the app**: add its hostname to `allowedHosts` if it should be internal.
 - **Release signing fails**: confirm all four signing secrets are present and the keystore matches the alias and passwords.
 
-Full reskinning, signing and Play Store documentation will be added separately: [DOCUMENTATION.md](DOCUMENTATION.md).
+Full documentation: see DOCUMENTATION.md
