@@ -20,7 +20,7 @@ class ConfigToolsTest {
         assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(config) }
     }
     @Test fun escapesAndroidStringSpecialCharacters() {
-        assertEquals("it\\'", ConfigTools.escapeAndroidString("it's"))
+        assertEquals("it\\'s", ConfigTools.escapeAndroidString("it's"))
         assertEquals("\\@home", ConfigTools.escapeAndroidString("@home"))
         assertEquals("\\?x", ConfigTools.escapeAndroidString("?x"))
         assertEquals("&lt;b>&amp;", ConfigTools.escapeAndroidString("<b>&"))
