@@ -40,7 +40,7 @@ object AdsControllerFactory {
             private fun loadInterstitial() {
                 if (destroyed || every <= 0 || interstitialId.isBlank() || activity.isFinishing) return
                 InterstitialAd.load(activity, interstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
-                    override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
+                    override fun onAdLoaded(ad: InterstitialAd) { if (!destroyed && !activity.isFinishing) interstitial = ad }
                     override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
                 })
             }

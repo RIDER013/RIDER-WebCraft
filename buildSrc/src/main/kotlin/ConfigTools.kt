@@ -24,7 +24,7 @@ object ConfigTools {
         require(c.optString("appName").isNotBlank()) { "appName must not be empty" }
         require(c.optString("versionName").isNotBlank()) { "versionName must not be empty" }
         val id = c.optString("applicationId")
-        require(id.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) { "applicationId must be a valid dotted Android package ID" }
+        require(id.matches(Regex("""[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"""))) { "applicationId must be a valid dotted Android package ID" }
         val website = try { URI(c.optString("websiteUrl")) } catch (_: Exception) { null }
         require(website != null && website.scheme.equals("https", true) && !website.host.isNullOrBlank() && website.rawUserInfo == null) {
             "websiteUrl must be a valid HTTPS URL without credentials"

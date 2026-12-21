@@ -7,6 +7,7 @@ import javax.imageio.ImageIO
 import com.template.webview.ConfigTools
 
 plugins { id("com.android.application") }
+val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons")
 val configFile = rootProject.file("app-config.json")
 val config = ConfigTools.validate(configFile.readText())
 val appName = config.getString("appName")
@@ -35,7 +36,6 @@ android {
     sourceSets["main"].java.srcDir(rootProject.file("buildSrc/src/main/kotlin"))
     sourceSets["main"].java.srcDir(file(if (adsEnabled) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
-    val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons")
     sourceSets["main"].res.srcDir(generatedIconsDir)
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
     signingConfigs {

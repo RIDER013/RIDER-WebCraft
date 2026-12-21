@@ -234,6 +234,12 @@ class MainActivity : AppCompatActivity() {
         fileCallback?.onReceiveValue(null)
         fileCallback = null
         pendingFileChooserParams = null
+        pendingWebPermission?.deny()
+        pendingWebPermission = null
+        pendingWebResources = emptyArray()
+        pendingGeoOrigin?.let { pendingGeoCallback?.invoke(it, false, false) }
+        pendingGeoOrigin = null
+        pendingGeoCallback = null
         adsController.destroy()
         web.stopLoading()
         web.webChromeClient = null
