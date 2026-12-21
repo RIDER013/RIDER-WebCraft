@@ -74,6 +74,10 @@ tasks.register("validateGeneratedManifest") {
     inputs.file(source); outputs.file(generated)
     doLast {
         var xml = source.readText()
+        xml = xml.replace(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">""",
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">"""
+        )
         val optionalPermissions = buildString {
             if (permissions.optBoolean("camera")) append("<uses-permission android:name=\"android.permission.CAMERA\"/><uses-feature android:name=\"android.hardware.camera\" android:required=\"false\"/>")
             if (permissions.optBoolean("microphone")) append("<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\"/>")
@@ -83,6 +87,10 @@ tasks.register("validateGeneratedManifest") {
         if (adsEnabled) {
             val appId = config.optString("adMobAppId", "ca-app-pub-3940256099942544~3347511713")
             xml = xml.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$appId\"/></application>")
+        } else {
+            // Prevent the Ads SDK from auto-initializing when this template has ads disabled.
+            val disabledAdsProvider = """<provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" tools:node="remove"/>"""
+            xml = xml.replace("</application>", "$disabledAdsProvider</application>")
         }
         if (permissions.optBoolean("camera") && config.optJSONObject("features")?.optBoolean("fileUpload", true) != false) {
             val provider = """<provider android:name="androidx.core.content.FileProvider" android:authorities="$packageId.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/webview_file_paths"/></provider>"""
