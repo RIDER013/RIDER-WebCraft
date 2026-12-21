@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
 private var riderDarkPalette by mutableStateOf(true)
-fun setRiderDarkPalette(dark: Boolean) { riderDarkPalette = dark }
+fun updateRiderDarkPalette(dark: Boolean) { riderDarkPalette = dark }
 
 val RiderBlack: Color get() = if (riderDarkPalette) Color(0xFF0A0A0C) else Color(0xFFF5F7FA)
 val RiderCharcoal: Color get() = if (riderDarkPalette) Color(0xFF16161A) else Color(0xFFE9EEF5)
