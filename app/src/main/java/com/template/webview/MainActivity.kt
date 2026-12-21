@@ -2,6 +2,7 @@ package com.template.webview
 
 import android.annotation.SuppressLint
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -108,7 +109,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 return when (policy.decide(uri.toString())) {
                     UrlDecision.INTERNAL -> false
-                    UrlDecision.EXTERNAL -> { try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { Toast.makeText(this@MainActivity,"No app can open this link",Toast.LENGTH_SHORT).show() }; true }
+                    UrlDecision.EXTERNAL -> { try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: ActivityNotFoundException) { Toast.makeText(this@MainActivity,"No app can open this link",Toast.LENGTH_SHORT).show() } catch (_: Exception) { Toast.makeText(this@MainActivity,"No app can open this link",Toast.LENGTH_SHORT).show() }; true }
                     UrlDecision.BLOCKED -> true
                 }
             }
@@ -119,7 +120,11 @@ class MainActivity : AppCompatActivity() {
                 adsController.onPageLoaded()
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame && config.features.optBoolean("offlineScreen", true)) offline.visibility=View.VISIBLE
+                if (request.isForMainFrame) {
+                    swipe.isRefreshing = false
+                    progress.visibility = View.GONE
+                    if (config.features.optBoolean("offlineScreen", true)) offline.visibility = View.VISIBLE
+                }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
