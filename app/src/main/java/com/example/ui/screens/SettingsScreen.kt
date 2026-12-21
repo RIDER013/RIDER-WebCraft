@@ -20,7 +20,10 @@ import com.example.ui.components.RiderTopBar
 import com.example.ui.theme.*
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    isDarkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     var buildApiUrl by remember { mutableStateOf(context.getSharedPreferences("rider_webcraft_settings", android.content.Context.MODE_PRIVATE).getString("build_api_url", "").orEmpty()) }
     var savedMessage by remember { mutableStateOf("") }
@@ -44,6 +47,46 @@ fun SettingsScreen() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                RiderCard {
+                    Text(
+                        text = "Appearance",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = RiderTextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isDarkTheme) "Dark mode" else "Light mode",
+                                fontWeight = FontWeight.SemiBold,
+                                color = RiderTextPrimary,
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = "Choose the app appearance",
+                                color = RiderTextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = isDarkTheme,
+                            onCheckedChange = onThemeChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = RiderSkyBlue,
+                                uncheckedThumbColor = RiderSkyBlueDark
+                            )
+                        )
+                    }
+                }
+            }
+
             item {
                 RiderCard {
                     Text(
