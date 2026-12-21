@@ -1,7 +1,7 @@
 name: Build WebView App
 on:
   push:
-    branches: [main]
+    branches: [main, feature/standalone-webview-template]
   pull_request:
     branches: [main]
   workflow_dispatch:
