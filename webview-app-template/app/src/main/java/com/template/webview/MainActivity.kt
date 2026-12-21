@@ -89,7 +89,7 @@ class MainActivity : AppCompatActivity() {
                 val uri = request.url
                 if (uri.scheme.equals("webapp-share", true) && uri.host == "share") {
                     if (!config.features.optBoolean("nativeShare", true)) return true
-                    val payload = ShareRequestParser.parse(uri.toString(), view.url, request.isForMainFrame, config.host) ?: return true
+                    val payload = try { ShareRequestParser.parse(uri.toString(), view.url, request.isForMainFrame, config.host) } catch (_: Exception) { null } ?: return true
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload.text).putExtra(Intent.EXTRA_TITLE,payload.title), payload.title.ifBlank { "Share" }))
                     return true
                 }
