@@ -2,10 +2,12 @@ package com.template.webview
 
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,32 +15,30 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivitySmokeTest {
-
     @Test
-    fun appLaunchesAndCreatesWebViewUi() {
+    fun launchesWithWebViewAndPullToRefresh() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val root = activity.window.decorView
-                assertNotNull("Activity content view must exist", root)
-                assertTrue(
-                    "A WebView should be present in the launched app UI",
-                    containsView(root, WebView::class.java)
-                )
-                assertTrue(
-                    "Pull-to-refresh container should be present",
-                    containsView(root, SwipeRefreshLayout::class.java)
-                )
+                val webView = findView(root, WebView::class.java)
+                assertNotNull("MainActivity should contain a WebView", webView)
+                assertTrue("Pull-to-refresh container should be present", findView(root, SwipeRefreshLayout::class.java) != null)
+                webView!!
+                assertFalse("File access must remain disabled", webView.settings.allowFileAccess)
+                assertFalse("Content access must remain disabled", webView.settings.allowContentAccess)
+                assertTrue("Mixed content must never be allowed", webView.settings.mixedContentMode == WebSettings.MIXED_CONTENT_NEVER_ALLOW)
+                assertTrue("JavaScript should follow the template default", webView.settings.javaScriptEnabled)
             }
         }
     }
 
-    private fun containsView(view: View, type: Class<out View>): Boolean {
-        if (type.isInstance(view)) return true
+    private fun <T : View> findView(view: View, type: Class<T>): T? {
+        if (type.isInstance(view)) return type.cast(view)
         if (view is ViewGroup) {
             for (index in 0 until view.childCount) {
-                if (containsView(view.getChildAt(index), type)) return true
+                findView(view.getChildAt(index), type)?.let { return it }
             }
         }
-        return false
+        return null
     }
 }
