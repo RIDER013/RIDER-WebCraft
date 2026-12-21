@@ -1,3 +1,5 @@
+package com.template.webview
+
 import org.json.JSONObject
 import java.net.URI
 
@@ -41,6 +43,15 @@ object ConfigTools {
         val splash = c.optJSONObject("splash")
         if (splash != null && splash.has("backgroundColor")) {
             require(splash.getString("backgroundColor").matches(Regex("#[0-9A-Fa-f]{6}"))) { "splash.backgroundColor must use #RRGGBB" }
+        }
+        val ads = c.optJSONObject("ads")
+        if (ads?.optBoolean("enabled", false) == true) {
+            val appId = c.optString("adMobAppId", "ca-app-pub-3940256099942544~3347511713")
+            require(appId.matches(Regex("ca-app-pub-[0-9]+~[0-9]+"))) { "adMobAppId must be a valid AdMob application ID" }
+            listOf("bannerUnitId", "interstitialUnitId").forEach { key ->
+                val unitId = ads.optString(key)
+                if (unitId.isNotBlank()) require(unitId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+"))) { "$key must be a valid AdMob ad unit ID" }
+            }
         }
         return c
     }

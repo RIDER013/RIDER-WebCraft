@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Properties
 import javax.imageio.ImageIO
+import com.template.webview.ConfigTools
 
 plugins { id("com.android.application") }
 val configFile = rootProject.file("app-config.json")
@@ -31,6 +32,7 @@ android {
         resValue("color", "theme_color", themeColor)
         resValue("color", "splash_background", splashColor)
     }
+    sourceSets["main"].java.srcDir(rootProject.file("buildSrc/src/main/kotlin"))
     sourceSets["main"].java.srcDir(file(if (adsEnabled) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
@@ -64,6 +66,7 @@ tasks.register("copyAppConfig") {
     }
 }
 tasks.register("validateGeneratedManifest") {
+    inputs.file(configFile)
     val source = file("src/main/AndroidManifest.xml")
     val generated = layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml")
     inputs.file(source); outputs.file(generated)
@@ -91,6 +94,8 @@ tasks.register("validateGeneratedManifest") {
 }
 tasks.register("generateIcons") {
     val iconSource = rootProject.file("branding/icon.png")
+    inputs.file(configFile)
+    inputs.file(iconSource).optional()
     outputs.dir(file("src/main/res"))
     doLast {
         val supplied = if (iconSource.exists()) ImageIO.read(iconSource) else null

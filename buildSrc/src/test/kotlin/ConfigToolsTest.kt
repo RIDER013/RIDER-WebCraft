@@ -1,3 +1,5 @@
+package com.template.webview
+
 import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
