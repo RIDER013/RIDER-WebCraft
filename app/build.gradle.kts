@@ -34,8 +34,6 @@ android {
         resValue("color", "theme_color", themeColor)
         resValue("color", "splash_background", splashColor)
     }
-    sourceSets["main"].java.srcDir(rootProject.file("buildSrc/src/main/kotlin"))
-    sourceSets["main"].java.srcDir(file(if (adsEnabled) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
     sourceSets["main"].res.srcDir(generatedIconsDir)
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml").get().asFile)
@@ -144,7 +142,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
-    if (adsEnabled) implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
