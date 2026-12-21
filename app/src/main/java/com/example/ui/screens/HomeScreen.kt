@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,11 +51,11 @@ fun HomeScreen(
                             .background(RiderSkyContainer, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.RocketLaunch,
-                            contentDescription = "Logo",
-                            tint = RiderSkyBlue,
-                            modifier = Modifier.size(22.dp)
+                        Text(
+                            text = "R",
+                            color = RiderSkyBlue,
+                            fontSize = 27.sp,
+                            fontWeight = FontWeight.Black
                         )
                     }
                     Column {
