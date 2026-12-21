@@ -11,4 +11,12 @@ class ConfigToolsTest {
     @Test fun rejectsBadColor() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("#AABBCC","#ABC")) } }
     @Test fun rejectsVersionZero() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("\"versionCode\":1","\"versionCode\":0")) } }
     @Test fun rejectsHostWithScheme() { assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("\"allowedHosts\":[]","\"allowedHosts\":[\"https://bad.test\"]")) } }
+    @Test fun acceptsValidSplashBackgroundColor() {
+        val json = valid.dropLast(1) + ",\"splash\":{\"backgroundColor\":\"#112233\"}}"
+        assertEquals("#112233", ConfigTools.validate(json).getJSONObject("splash").getString("backgroundColor"))
+    }
+    @Test fun rejectsInvalidSplashBackgroundColor() {
+        val json = valid.dropLast(1) + ",\"splash\":{\"backgroundColor\":\"red\"}}"
+        assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(json) }
+    }
 }
