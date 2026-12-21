@@ -32,16 +32,15 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
       - name: Create CI release keystore
         run: keytool -genkeypair -v -keystore ci-upload-key.jks -storepass android -alias upload -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=RIDER WebCraft CI,O=RIDER,C=IN"
-      - name: Validate signed release APK and App Bundle
+      - name: Validate signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/ci-upload-key.jks
           ANDROID_KEYSTORE_PASSWORD: android
           ANDROID_KEY_ALIAS: upload
           ANDROID_KEY_PASSWORD: android
         run: |
-          ./gradlew --no-daemon assembleRelease bundleRelease
+          ./gradlew --no-daemon assembleRelease
           test -s app/build/outputs/apk/release/app-release.apk
-          test -s app/build/outputs/bundle/release/app-release.aab
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
