@@ -108,14 +108,17 @@ tasks.register("generateIcons") {
         if (iconSource.exists() && supplied == null) error("branding/icon.png must be a valid PNG image.")
         if (supplied != null && (supplied.width != supplied.height || supplied.width < 512)) error("branding/icon.png must be square and at least 512x512 pixels.")
         val base = supplied ?: BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB).apply {
-            val g=createGraphics(); g.color=Color.decode(themeColor); g.fillRect(0,0,512,512)
-            g.color=Color.WHITE; g.fillRoundRect(96,96,320,320,64,64)
-            g.color=Color.decode(themeColor); g.fillRect(150,170,212,24); g.fillRect(150,244,212,24); g.fillRect(150,318,212,24); g.dispose()
+            val g=createGraphics()
+            g.color=Color.WHITE; g.fillRoundRect(126,145,260,222,34,34)
+            g.color=Color.decode(themeColor); g.fillRoundRect(132,151,248,54,26,26); g.fillRect(132,178,248,27)
+            g.color=Color.WHITE; listOf(158,182,206).forEach { x -> g.fillOval(x,170,10,10) }
+            g.color=Color.decode(themeColor); g.drawOval(194,225,124,124); g.drawArc(224,225,64,124,90,180); g.drawArc(224,225,64,124,270,180); g.fillRect(199,283,114,8)
+            g.dispose()
         }
         mapOf("mdpi" to 48,"hdpi" to 72,"xhdpi" to 96,"xxhdpi" to 144,"xxxhdpi" to 192).forEach { (density,size) ->
             val dir=File(resRoot,"mipmap-$density").apply { mkdirs() }
             val scaled=BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB)
-            val g=scaled.createGraphics(); g.drawImage(base,0,0,size,size,null); g.dispose()
+            val g=scaled.createGraphics(); g.color=Color.decode(themeColor); g.fillRect(0,0,size,size); g.drawImage(base,0,0,size,size,null); g.dispose()
             ImageIO.write(scaled,"png",File(dir,"ic_launcher.png"))
             ImageIO.write(scaled,"png",File(dir,"ic_launcher_round.png"))
         }
