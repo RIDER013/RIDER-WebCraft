@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import java.util.Properties
 
-plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+plugins { id("com.android.application") }
 val configFile = rootProject.file("app-config.json")
 val config = ConfigTools.validate(configFile.readText())
 val appName = config.getString("appName")
