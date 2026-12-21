@@ -1,68 +1,205 @@
-# RIDER WebCraft
+# WR Runner — Android WebView App Template
 
-RIDER WebCraft is an Android app that lets a user create a simple website or wrap an existing HTTPS website, customize the app identity and options, and request a generated Android APK.
+WR Runner is a configurable native Android app shell that opens your website inside an Android WebView. It packages an existing HTTPS website as an installable Android app. It is a WebView wrapper, not a conversion of the website into a fully native Android application.
 
-## Current features
+## What the app includes
 
-- Native Android app built with Kotlin and Jetpack Compose.
-- Local project storage using Room.
-- Two website sources:
-  - Existing HTTPS website URL.
-  - Built-in responsive landing page editor with heading, description, about text and an optional contact link.
-- Preview for built-in pages inside WebCraft.
-- App name, package ID, theme selection, optional custom launcher icon, and optional custom splash image.
-- Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share via a WebView URL scheme.
-- Cloud build request client with status refresh and downloadable build package.
+The following features are controlled from the root `app-config.json` file:
 
-## Important: cloud build setup
+- **Website loading:** Opens the configured HTTPS website in the app.
+- **Trusted website hosts:** The main website host and hosts listed in `allowedHosts` can open inside the WebView.
+- **External links:** HTTP/HTTPS links to other hosts can be opened using an external Android app/browser.
+- **JavaScript:** Can be enabled or disabled.
+- **Pull to refresh:** Swipe down to reload the current page.
+- **Loading progress:** Shows a progress bar while a page is loading.
+- **Offline/error screen:** Shows a configurable native error screen with a Retry button when the main page cannot load.
+- **Back navigation:** Uses WebView page history when available before exiting the app.
+- **File upload:** Opens Android's file chooser for website upload fields. Camera capture is conditional on the camera setting and website request.
+- **File download:** Uses Android DownloadManager for HTTP/HTTPS downloads.
+- **Native share:** The trusted main HTTPS page can open Android's share chooser using the documented share bridge.
+- **Splash screen:** Uses a configurable background color and can show the generated app logo.
+- **Theme and status bar:** Configurable theme color and light/dark status-bar icon style.
+- **Optional AdMob:** Ads can be enabled and configured. Ads are disabled in the starter configuration.
 
-The app does not contain a GitHub token. A separate Cloudflare Worker keeps that secret on the server and starts the GitHub Actions workflow.
+## What is not included
 
-1. Deploy the Worker in `backend/` using the instructions in [backend/README.md](backend/README.md).
-2. Configure a fine-grained GitHub token as the Worker secret `GITHUB_TOKEN`. It needs Actions: write and Contents: read for this repository.
-3. Add Cloudflare rate limiting and abuse protection before allowing public use.
-4. Open WebCraft → Settings → Cloud Build Service and paste the deployed Worker HTTPS URL.
-5. Create a project, then choose Generate APK. The app checks the build status, downloads the build archive, extracts the APK, and saves the APK in Downloads.
+- No built-in AI assistant, chatbot, backend, cloud service, account/login system, analytics service or API integration.
+- No push notifications, biometric/PIN lock, in-app update system, bottom navigation or native rewrite of the website.
+- Website login, payments, content, backend, responsive layout and website-specific features remain the responsibility of the website.
+- Browser-generated `blob:` and `data:` downloads are not supported by Android DownloadManager.
+- A successful CI build does not replace testing on the target Android devices.
 
-The GitHub token must never be placed in the Android app or committed to this repository.
+## Requirements
 
-## Build a signed release for distribution
+- JDK 17.
+- Android SDK Platform 35 and Android Build Tools 35.
+- Git and a GitHub account for GitHub Actions builds.
+- The Gradle wrapper included in this repository.
+- Minimum Android version: Android 7.0 (API 24).
 
-The workflow `.github/workflows/release.yml` builds both a signed APK and a signed Android App Bundle (AAB). It requires a private upload keystore; never commit the keystore or its passwords.
+Android Studio is optional; a local build can be run with the included Gradle wrapper.
 
-Before running **Actions → Build Signed RIDER WebCraft Release → Run workflow**, add these repository Actions secrets:
+## Quick setup
 
-- `ANDROID_KEYSTORE_BASE64` — the upload keystore file encoded as Base64.
-- `ANDROID_KEYSTORE_PASSWORD` — keystore password.
-- `ANDROID_KEY_ALIAS` — alias of the upload key.
-- `ANDROID_KEY_PASSWORD` — key password.
+1. Clone or download this repository.
+2. Open `app-config.json`.
+3. Set a unique `appName`, `applicationId`, `versionName`, `versionCode` and HTTPS `websiteUrl`.
+4. Add only required trusted hostnames to `allowedHosts`. Use hostnames only, without scheme, port or path.
+5. Optionally replace `branding/icon.png` with a square PNG at least 512 × 512 pixels.
+6. Run the validation and tests.
+7. Build a debug APK locally, or use the GitHub Actions workflow.
 
-Keep a secure offline backup of the keystore and passwords. Losing the upload key can complicate future app updates. The workflow publishes build artifacts only; store listing, policy declarations, review and publication remain a manual owner task. Increment `versionCode` in `app/build.gradle.kts` before each subsequent store release.
+Do not change package declarations, Gradle source directories or Android manifest wiring just to rename the app. The app label and application ID are generated from `app-config.json`.
 
-## Build the WebCraft Android app
+## Configuration reference
 
-Requirements: JDK 17 and Android SDK installed.
+All app-specific settings are in the root `app-config.json`.
 
-```bash
-./gradlew testDebugUnitTest assembleDebug
+| Setting | Purpose |
+| --- | --- |
+| `appName` | Name displayed by Android. |
+| `applicationId` | Unique Android package identity. Changing it creates a different app identity. |
+| `versionName` | User-visible app version. |
+| `versionCode` | Positive integer version code; increase it for each store update. |
+| `websiteUrl` | Starting website URL; must use HTTPS. |
+| `allowedHosts` | Additional trusted hostnames allowed inside the WebView. |
+| `themeColor` | Six-digit hex theme/status-bar and generated icon background color. |
+| `statusBarStyle` | `light` or `dark` status-bar icon appearance. |
+| `userAgentSuffix` | Optional suffix appended to the WebView user agent. |
+| `adMobAppId` | AdMob app ID used when ads are enabled. |
+
+### Feature switches
+
+The `features` object supports:
+
+| Switch | What it controls |
+| --- | --- |
+| `javascript` | JavaScript execution in the WebView. |
+| `pullToRefresh` | Swipe-down page refresh. |
+| `offlineScreen` | Native main-frame load error/offline screen. |
+| `openExternalLinksInBrowser` | Opens non-trusted HTTP/HTTPS hosts externally. |
+| `fileUpload` | Website file chooser support. |
+| `fileDownload` | Android DownloadManager for HTTP/HTTPS downloads. |
+| `nativeShare` | Native Android share bridge. |
+| `backButtonHistory` | WebView history navigation before Activity exit. |
+| `showProgressBar` | Page-load progress indicator. |
+
+### Android permissions
+
+The `permissions` object supports `camera`, `microphone` and `location`. They are disabled by default. Enabling one adds its matching Android manifest permission, but the user must still grant runtime permission and the trusted website must request the feature. Camera, microphone and geolocation requests are restricted to the trusted host list.
+
+Only enable permissions the website genuinely needs. Explain their purpose and provide an appropriate privacy policy before publishing.
+
+### Splash, offline screen and ads
+
+- `splash.backgroundColor`: splash background color.
+- `splash.showLogo`: whether to show the generated app logo on splash.
+- `offline.title`, `offline.message`, `offline.buttonText`: offline/error screen text and Retry button.
+- `ads.enabled`: enables or disables the AdMob implementation.
+- `ads.bannerUnitId`, `ads.interstitialUnitId`: configured ad unit IDs.
+- `ads.interstitialEveryNPageLoads`: configured page-load interval for interstitial ads.
+
+The starter config has ads disabled and uses Google's official test IDs. Do not publish test ad IDs as production monetization. Replace them with IDs from your own AdMob account only after configuring applicable consent and privacy requirements.
+
+## Website and link security
+
+- The configured main website must use HTTPS.
+- The main host and `allowedHosts` are treated as trusted internal hosts.
+- Other HTTP/HTTPS hosts open externally when `openExternalLinksInBrowser` is enabled.
+- `tel:`, `mailto:`, `sms:` and `geo:` links can be handed to Android apps.
+- Unsupported schemes such as `javascript:`, `intent:`, `file:` and `content:` are blocked by the URL policy.
+- URLs containing embedded credentials are blocked.
+- Mixed content and WebView file/content access are disabled.
+
+Keep the trusted-host list short. Add only domains you control or specifically need.
+
+## Native share bridge
+
+The trusted main HTTPS page can open Android's share chooser by navigating the main frame to a URL like:
+
+```text
+webapp-share://share?text=Hello%20world&title=Share
 ```
 
-The Android CI workflow runs tests and uploads a debug APK artifact for seven days.
+The request must originate from the main frame while the current page is on the configured main HTTPS host. Requests from subframes, other hosts, HTTP pages or malformed URL encoding are rejected. Sharing is disabled when `features.nativeShare` is false. This is a limited text-and-title share bridge, not a general JavaScript interface.
 
-## Build a customer APK manually
+## Local validation and debug build
 
-The customer Android template is in `builder-template/`. The workflow `.github/workflows/build-customer-apk.yml` accepts the app name, package ID, website URL or built-in HTML, theme color and supported WebView options. It builds a debug APK and uploads it as a workflow artifact.
+Run these commands from the repository root:
 
-## Current limitations
+```bash
+./gradlew validateAppConfig
+./gradlew -p buildSrc test
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+./gradlew generateIcons
+```
 
-- The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom splash images are displayed as a full-screen loading overlay until the website finishes its first load.
-- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.
-- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
-- The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
-- Customer APKs are currently debug-signed by the CI build and delivered through a ZIP artifact; WebCraft now extracts the APK and saves it in Downloads. A customer-owned production release-signing flow is still required before commercial distribution.
-- Physical-device testing is still required for WebView file upload/download and generated APK behavior.
+On Windows PowerShell:
 
-## Privacy and security
+```powershell
+.\gradlew.bat validateAppConfig
+.\gradlew.bat -p buildSrc test
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat assembleDebug
+.\gradlew.bat generateIcons
+```
 
-Project drafts are stored locally on the device. When a user submits a build, the selected app configuration and (for built-in websites) its HTML are sent to the configured Worker and GitHub Actions build process. Do not send private or sensitive website content. The public Worker endpoint needs rate limiting and abuse protection before commercial release.
+The debug APK is created under:
+
+```text
+app/build/outputs/apk/debug/
+```
+
+A **debug APK** is for development/testing and is signed with the Android debug key. It is not the signed production release APK.
+
+## GitHub Actions builds
+
+The repository contains separate workflows for testing/debug builds and signed release builds:
+
+- **Build WebView App APK:** validates the app config, runs buildSrc tests and Android JVM unit tests, builds a debug APK and uploads it as an artifact. Extract the downloaded artifact ZIP to get the APK.
+- **Test Only:** runs configuration validation and test tasks without producing a distributable APK.
+- **WR Runner Release APK:** manually triggered workflow that builds and uploads the signed release APK.
+
+The release workflow does not start just because README or app source files are updated. Open GitHub → Actions → **WR Runner Release APK** → **Run workflow** to start it.
+
+## Signed Release APK setup
+
+Before running the release workflow, configure these four repository Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded release keystore.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: key alias.
+- `ANDROID_KEY_PASSWORD`: key password.
+
+The workflow decodes the keystore into the runner's temporary directory and builds a signed release APK. The workflow verifies that the APK file exists before uploading the artifact. A successful build and signature verification should be confirmed from the completed workflow run before distributing the APK.
+
+For local signing, provide `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` as environment variables, or use the ignored root-level `keystore.properties` file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` entries.
+
+**Never commit or share the keystore, signing passwords or signing properties file.** Keep a secure backup of the original release keystore. Losing it can prevent future updates from being signed with the same app identity.
+
+## Before publishing
+
+- Confirm that you own the website or have permission to package it.
+- Test website navigation, external links, file upload/download, sharing, offline behavior and back navigation on real devices.
+- Test camera, microphone or location only if enabled and actually required.
+- Review privacy disclosures and applicable app-store policies.
+- Replace AdMob test IDs before production monetization.
+- Confirm app name, icon, package ID and version details.
+- A successful APK build does not guarantee Google Play approval.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| Config validation fails | Check JSON syntax, HTTPS URL, package ID, version code and hex colors. |
+| Website does not load | Confirm `websiteUrl` is reachable and uses HTTPS. |
+| A link opens outside the app | Add its hostname to `allowedHosts` only if it is trusted and should open internally. |
+| Camera/microphone/location unavailable | Check the config switch, Android runtime permission and trusted website request. |
+| Upload chooser does not open | Confirm `features.fileUpload` is enabled and the device has a compatible picker. |
+| Download does not start | Confirm `features.fileDownload` is enabled and the URL is HTTP/HTTPS; `blob:` and `data:` are unsupported. |
+| Share chooser does not open | Confirm `features.nativeShare` is enabled and the request comes from the trusted main HTTPS page. |
+| Release signing fails | Check all four secrets, keystore base64 value, alias and passwords. |
+| Installed app appears as a different app | Check `applicationId`; changing it creates a new Android package identity. |
+
+For more detail, see `DOCUMENTATION.md`.

@@ -1,140 +1,160 @@
-plugins {
-  alias(libs.plugins.android.application)
-  alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
-}
+import org.json.JSONObject
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
+import java.util.Properties
+import javax.imageio.ImageIO
+import com.template.webview.ConfigTools
+
+plugins { id("com.android.application") }
+val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons").get().asFile
+val configFile = rootProject.file("app-config.json")
+val config = ConfigTools.validate(configFile.readText())
+val appName = config.getString("appName")
+val packageId = config.getString("applicationId")
+val versionNameValue = config.getString("versionName")
+val versionCodeValue = config.getInt("versionCode")
+val themeColor = config.getString("themeColor")
+val splashColor = config.optJSONObject("splash")?.optString("backgroundColor", themeColor) ?: themeColor
+val permissions = config.optJSONObject("permissions") ?: JSONObject()
+val ads = config.optJSONObject("ads") ?: JSONObject()
+val adsEnabled = ads.optBoolean("enabled", false)
 
 android {
-  namespace = "com.example"
-  compileSdk { version = release(37) { minorApiLevel = 0 } }
-
-  defaultConfig {
-    applicationId = "com.rider.webcraft"
-    minSdk = 24
-    targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
-
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
-
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+    namespace = "com.template.webview"
+    compileSdk = 35
+    buildFeatures { resValues = true }
+    defaultConfig {
+        applicationId = packageId
+        minSdk = 24
+        targetSdk = 35
+        versionCode = versionCodeValue
+        versionName = versionNameValue
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "app_name", ConfigTools.escapeAndroidString(appName))
+        resValue("color", "theme_color", themeColor)
+        resValue("color", "splash_background", splashColor)
     }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
+    sourceSets["main"].res.srcDir(generatedIconsDir)
+    sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml").get().asFile)
+    signingConfigs {
+        create("release") {
+            val props = Properties()
+            val propsFile = rootProject.file("keystore.properties")
+            if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
+            val path = System.getenv("ANDROID_KEYSTORE_PATH") ?: props.getProperty("storeFile")
+            storeFile = path?.let { file(it) }
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: props.getProperty("storePassword")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: props.getProperty("keyAlias")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: props.getProperty("keyPassword")
+        }
     }
-  }
-
-  buildTypes {
-    release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
-    }
-    debug {
-      // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
-      // AI Studio.
-      signingConfig = signingConfigs.getByName("debugConfig")
-    }
-  }
-  compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
-  }
-  buildFeatures {
-    compose = true
-    buildConfig = true
-  }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
-  dependenciesInfo {
-    includeInApk = false
-    includeInBundle = true
-  }
+    buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
+tasks.register("validateAppConfig") {
+    inputs.file(configFile)
+    doLast { ConfigTools.validate(configFile.readText()) }
 }
+tasks.register("copyAppConfig") {
+    inputs.file(configFile)
+    outputs.file(rootProject.file("app-config-assets/app-config.json"))
+    doLast {
+        val output = rootProject.file("app-config-assets")
+        output.mkdirs()
+        configFile.copyTo(File(output, "app-config.json"), overwrite = true)
+    }
+}
+tasks.register("validateGeneratedManifest") {
+    inputs.file(configFile)
+    val source = file("src/main/AndroidManifest.xml")
+    val generated = layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml").get().asFile
+    inputs.file(source); outputs.file(generated)
+    doLast {
+        var xml = source.readText()
+        xml = xml.replace(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">""",
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">"""
+        )
+        val optionalPermissions = buildString {
+            if (permissions.optBoolean("camera")) append("<uses-permission android:name=\"android.permission.CAMERA\"/><uses-feature android:name=\"android.hardware.camera\" android:required=\"false\"/>")
+            if (permissions.optBoolean("microphone")) append("<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\"/>")
+            if (permissions.optBoolean("location")) append("<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/><uses-feature android:name=\"android.hardware.location\" android:required=\"false\"/>")
+        }
+        xml = xml.replace("<!-- OPTIONAL_PERMISSIONS -->", optionalPermissions)
+        if (adsEnabled) {
+            val appId = config.optString("adMobAppId", "ca-app-pub-3940256099942544~3347511713")
+            xml = xml.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$appId\"/></application>")
+        } else {
+            // Prevent the Ads SDK from auto-initializing when this template has ads disabled.
+            val disabledAdsProvider = """<provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" tools:node="remove"/>"""
+            xml = xml.replace("</application>", "$disabledAdsProvider</application>")
+        }
+        if (permissions.optBoolean("camera") && config.optJSONObject("features")?.optBoolean("fileUpload", true) != false) {
+            val provider = """<provider android:name="androidx.core.content.FileProvider" android:authorities="$packageId.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/webview_file_paths"/></provider>"""
+            xml = xml.replace("</application>", "$provider</application>")
+        }
+        generated.parentFile.mkdirs()
+        generated.writeText(xml)
+        javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(generated)
+    }
+}
+tasks.register("generateIcons") {
+    val iconSource = rootProject.file("branding/icon.png")
+    inputs.file(configFile)
+    inputs.file(iconSource).optional()
+    val generatedResources = layout.buildDirectory.dir("generated/res/launcherIcons")
+    outputs.dir(generatedResources)
+    doLast {
+        val resRoot = generatedResources.get().asFile
+        if (resRoot.exists()) resRoot.deleteRecursively()
+        resRoot.mkdirs()
+        val supplied = if (iconSource.exists()) ImageIO.read(iconSource) else null
+        if (iconSource.exists() && supplied == null) error("branding/icon.png must be a valid PNG image.")
+        if (supplied != null && (supplied.width != supplied.height || supplied.width < 512)) error("branding/icon.png must be square and at least 512x512 pixels.")
+        val base = supplied ?: BufferedImage(512,512,BufferedImage.TYPE_INT_ARGB).apply {
+            val g=createGraphics()
+            g.color=Color.WHITE; g.fillRoundRect(126,145,260,222,34,34)
+            g.color=Color.decode(themeColor); g.fillRoundRect(132,151,248,54,26,26); g.fillRect(132,178,248,27)
+            g.color=Color.WHITE; listOf(158,182,206).forEach { x -> g.fillOval(x,170,10,10) }
+            g.color=Color.decode(themeColor); g.drawOval(194,225,124,124); g.drawArc(224,225,64,124,90,180); g.drawArc(224,225,64,124,270,180); g.fillRect(199,283,114,8)
+            g.dispose()
+        }
+        mapOf("mdpi" to 48,"hdpi" to 72,"xhdpi" to 96,"xxhdpi" to 144,"xxxhdpi" to 192).forEach { (density,size) ->
+            val dir=File(resRoot,"mipmap-$density").apply { mkdirs() }
+            val scaled=BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB)
+            val g=scaled.createGraphics(); g.color=Color.decode(themeColor); g.fillRect(0,0,size,size); g.drawImage(base,0,0,size,size,null); g.dispose()
+            ImageIO.write(scaled,"png",File(dir,"ic_launcher.png"))
+            ImageIO.write(scaled,"png",File(dir,"ic_launcher_round.png"))
+        }
+        val foreground=File(resRoot,"drawable-nodpi").apply { mkdirs() }
+        ImageIO.write(base,"png",File(foreground,"ic_launcher_foreground.png"))
+        val adaptiveDir=File(resRoot,"mipmap-anydpi-v26").apply { mkdirs() }
+        val adaptiveXml="""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/theme_color"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>"""
+        val adaptive=File(adaptiveDir,"ic_launcher.xml").apply { writeText(adaptiveXml) }
+        val round=File(adaptiveDir,"ic_launcher_round.xml").apply { writeText(adaptiveXml) }
+        val showLogo=config.optJSONObject("splash")?.optBoolean("showLogo",true) ?: true
+        val splashIcon=if(showLogo) "@mipmap/ic_launcher" else "@drawable/splash_empty"
+        val values=File(resRoot,"values").apply { mkdirs() }
+        val splash=File(values,"template_splash.xml").apply {
+            writeText("""<resources><style name="Theme.App.Starting" parent="Theme.SplashScreen"><item name="windowSplashScreenBackground">@color/splash_background</item><item name="windowSplashScreenAnimatedIcon">$splashIcon</item><item name="postSplashScreenTheme">@style/AppTheme</item></style></resources>""")
+        }
+        listOf(adaptive,round,splash).forEach { javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
+    }
+}
+tasks.named("preBuild").configure { dependsOn("validateAppConfig","copyAppConfig","validateGeneratedManifest","generateIcons") }
 
-
-// Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
 dependencies {
-  implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
-  // implementation(libs.accompanist.permissions)
-  implementation(libs.androidx.activity.compose)
-  // implementation(libs.androidx.camera.camera2)
-  // implementation(libs.androidx.camera.core)
-  // implementation(libs.androidx.camera.lifecycle)
-  // implementation(libs.androidx.camera.view)
-  implementation(libs.androidx.compose.material.icons.core)
-  implementation(libs.androidx.compose.material.icons.extended)
-  implementation(libs.androidx.compose.material3)
-  implementation(libs.androidx.compose.ui)
-  implementation(libs.androidx.compose.ui.graphics)
-  implementation(libs.androidx.compose.ui.tooling.preview)
-  implementation(libs.androidx.core.ktx)
-  // implementation(libs.androidx.datastore.preferences)
-  implementation(libs.androidx.lifecycle.runtime.compose)
-  implementation(libs.androidx.lifecycle.runtime.ktx)
-  implementation(libs.androidx.lifecycle.viewmodel.compose)
-  implementation(libs.androidx.navigation.compose)
-  implementation(libs.androidx.room.ktx)
-  implementation(libs.androidx.room.runtime)
-  implementation(libs.coil.compose)
-  implementation(libs.converter.moshi)
-  implementation(libs.firebase.ai)
-  // Uncomment to use Firestore:
-  // implementation(libs.firebase.firestore)
-
-  // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
-  // Sign-In via Credential Manager:
-  // implementation(libs.firebase.auth)
-  // implementation(libs.androidx.credentials)
-  // implementation(libs.androidx.credentials.play.services)
-  // implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
-  implementation(libs.kotlinx.coroutines.android)
-  implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
-  implementation(libs.moshi.kotlin)
-  implementation(libs.okhttp)
-  // implementation(libs.play.services.location)
-  implementation(libs.retrofit)
-  testImplementation(libs.androidx.compose.ui.test.junit4)
-  testImplementation(libs.androidx.core)
-  testImplementation(libs.androidx.junit)
-  testImplementation(libs.junit)
-  testImplementation(libs.kotlinx.coroutines.test)
-  testImplementation(libs.robolectric)
-  androidTestImplementation(platform(libs.androidx.compose.bom))
-  androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-  androidTestImplementation(libs.androidx.espresso.core)
-  androidTestImplementation(libs.androidx.junit)
-  androidTestImplementation(libs.androidx.runner)
-  debugImplementation(libs.androidx.compose.ui.test.manifest)
-  debugImplementation(libs.androidx.compose.ui.tooling)
-  "ksp"(libs.androidx.room.compiler)
-  "ksp"(libs.moshi.kotlin.codegen)
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

@@ -1,19 +1,12 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Local Android/Gradle files
+.gradle/
+.kotlin/
 local.properties
-.env
-debug.keystore
-.android-preview/
+**/build/
+build/
+app-config-assets/
+
+# Signing material
+*.jks
+*.keystore
+keystore.properties
