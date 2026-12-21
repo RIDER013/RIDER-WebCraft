@@ -104,7 +104,17 @@ class MainActivity : AppCompatActivity() {
                 if (uri.scheme.equals("webapp-share", true) && uri.host == "share") {
                     if (!config.features.optBoolean("nativeShare", true)) return true
                     val payload = try { ShareRequestParser.parse(uri.toString(), view.url, request.isForMainFrame, config.host) } catch (_: Exception) { null } ?: return true
-                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload.text).putExtra(Intent.EXTRA_TITLE,payload.title), payload.title.ifBlank { "Share" }))
+                    try {
+                        val shareIntent = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, payload.text)
+                            .putExtra(Intent.EXTRA_TITLE, payload.title)
+                        startActivity(Intent.createChooser(shareIntent, payload.title.ifBlank { "Share" }))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(this@MainActivity, "No app can share this content", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this@MainActivity, "Sharing could not be opened", Toast.LENGTH_SHORT).show()
+                    }
                     return true
                 }
                 return when (policy.decide(uri.toString())) {

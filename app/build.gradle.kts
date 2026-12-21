@@ -7,7 +7,7 @@ import javax.imageio.ImageIO
 import com.template.webview.ConfigTools
 
 plugins { id("com.android.application") }
-val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons")
+val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons").get().asFile
 val configFile = rootProject.file("app-config.json")
 val config = ConfigTools.validate(configFile.readText())
 val appName = config.getString("appName")
@@ -37,7 +37,7 @@ android {
     sourceSets["main"].java.srcDir(file(if (adsEnabled) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
     sourceSets["main"].res.srcDir(generatedIconsDir)
-    sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
+    sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml").get().asFile)
     signingConfigs {
         create("release") {
             val props = Properties()
@@ -70,7 +70,7 @@ tasks.register("copyAppConfig") {
 tasks.register("validateGeneratedManifest") {
     inputs.file(configFile)
     val source = file("src/main/AndroidManifest.xml")
-    val generated = layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml")
+    val generated = layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml").get().asFile
     inputs.file(source); outputs.file(generated)
     doLast {
         var xml = source.readText()
@@ -88,10 +88,9 @@ tasks.register("validateGeneratedManifest") {
             val provider = """<provider android:name="androidx.core.content.FileProvider" android:authorities="$packageId.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/webview_file_paths"/></provider>"""
             xml = xml.replace("</application>", "$provider</application>")
         }
-        val output = generated.get().asFile
-        output.parentFile.mkdirs()
-        output.writeText(xml)
-        javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(output)
+        generated.parentFile.mkdirs()
+        generated.writeText(xml)
+        javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(generated)
     }
 }
 tasks.register("generateIcons") {

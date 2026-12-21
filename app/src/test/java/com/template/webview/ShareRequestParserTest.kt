@@ -31,4 +31,14 @@ class ShareRequestParserTest {
         assertEquals("Hello world", result?.text)
         assertEquals("My page", result?.title)
     }
+
+    @Test fun rejectsPageCredentialsAndShareUriExtras() {
+        assertNull(ShareRequestParser.parse("webapp-share://share?text=x", "https://user:pass@example.org/", true, "example.org"))
+        assertNull(ShareRequestParser.parse("webapp-share://share/path?text=x", "https://example.org/", true, "example.org"))
+        assertNull(ShareRequestParser.parse("webapp-share://share?text=x#fragment", "https://example.org/", true, "example.org"))
+    }
+
+    @Test fun acceptsCaseInsensitiveTrustedHost() {
+        assertEquals("ok", ShareRequestParser.parse("webapp-share://share?text=ok", "https://EXAMPLE.ORG/", true, "example.org")?.text)
+    }
 }
