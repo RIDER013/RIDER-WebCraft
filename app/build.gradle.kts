@@ -23,6 +23,7 @@ val adsEnabled = ads.optBoolean("enabled", false)
 android {
     namespace = "com.template.webview"
     compileSdk = 35
+    buildFeatures { resValues = true }
     defaultConfig {
         applicationId = packageId
         minSdk = 24
