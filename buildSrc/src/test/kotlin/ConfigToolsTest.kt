@@ -19,7 +19,7 @@ class ConfigToolsTest {
         assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(valid.replace("\"allowedHosts\":[]", "\"allowedHosts\":[\"https://bad.test\"]")) }
     }
     @Test fun rejectsAllowedHostsThatAreNotAnArray() {
-        val invalid = valid.replace("\\\"allowedHosts\\\":[]", "\\\"allowedHosts\\\":\\\"example.org\\\"")
+        val invalid = valid.replace("\"allowedHosts\":[]", "\"allowedHosts\":\"example.org\"")
         assertThrows(IllegalArgumentException::class.java) { ConfigTools.validate(invalid) }
     }
     @Test fun validatesSplashBackgroundColor() {
