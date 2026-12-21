@@ -1,68 +1,45 @@
-# RIDER WebCraft
+# WebView App Template
 
-RIDER WebCraft is an Android app that lets a user create a simple website or wrap an existing HTTPS website, customize the app identity and options, and request a generated Android APK.
+A standalone native Android WebView wrapper template. Configure your website in `app-config.json`, add an app icon at `branding/icon.png`, and build an APK. This project has no backend, cloud build service, login, API keys, analytics, or AI service.
 
-## Current features
+## Requirements
+- JDK 17
+- Android SDK Platform 35 and Android Build Tools 35
+- Gradle 9.3.1 (use the repository-root Gradle wrapper)
 
-- Native Android app built with Kotlin and Jetpack Compose.
-- Local project storage using Room.
-- Two website sources:
-  - Existing HTTPS website URL.
-  - Built-in responsive landing page editor with heading, description, about text and an optional contact link.
-- Preview for built-in pages inside WebCraft.
-- App name, package ID, theme selection, optional custom launcher icon, and optional custom splash image.
-- Configurable WebView options in the customer APK template: pull-to-refresh, offline fallback, external-link handling, file upload, downloads and native share via a WebView URL scheme.
-- Cloud build request client with status refresh and downloadable build package.
+## 5-minute setup
+1. Edit `app-config.json`: set `appName`, a unique `applicationId`, and an HTTPS `websiteUrl`.
+2. Add allowed hostnames and adjust feature flags. Camera, microphone, location and ads default to disabled.
+3. Add or replace `branding/icon.png` with a square PNG at least 512×512. If omitted, the build generates a simple placeholder icon.
+4. Push your changes to the `main` branch.
+5. Open Actions → Build WebView App APK → Run workflow (or push a project change to main).
+6. Download the `app-debug-apk` artifact ZIP, extract it, then install the APK.
 
-## Important: cloud build setup
+## Configuration reference
+- Identity: `appName`, `applicationId`, `versionName`, `versionCode`
+- Website: `websiteUrl` (HTTPS only), `allowedHosts` (hostnames only), `userAgentSuffix`
+- Appearance: `themeColor`, `statusBarStyle`, `splash.backgroundColor`, `splash.showLogo`
+- Features: `pullToRefresh`, `offlineScreen`, `openExternalLinksInBrowser`, `fileUpload`, `fileDownload`, `nativeShare`, `backButtonHistory`, `showProgressBar`, `javascript`
+- Runtime permissions: `permissions.camera`, `permissions.microphone`, `permissions.location` (all false by default)
+- Ads: `ads.enabled`, `bannerUnitId`, `interstitialUnitId`, `interstitialEveryNPageLoads`, `adMobAppId`. Ads are optional and use Google's test IDs by default.
 
-The app does not contain a GitHub token. A separate Cloudflare Worker keeps that secret on the server and starts the GitHub Actions workflow.
-
-1. Deploy the Worker in `backend/` using the instructions in [backend/README.md](backend/README.md).
-2. Configure a fine-grained GitHub token as the Worker secret `GITHUB_TOKEN`. It needs Actions: write and Contents: read for this repository.
-3. Add Cloudflare rate limiting and abuse protection before allowing public use.
-4. Open WebCraft → Settings → Cloud Build Service and paste the deployed Worker HTTPS URL.
-5. Create a project, then choose Generate APK. The app checks the build status, downloads the build archive, extracts the APK, and saves the APK in Downloads.
-
-The GitHub token must never be placed in the Android app or committed to this repository.
-
-## Build a signed release for distribution
-
-The workflow `.github/workflows/release.yml` builds both a signed APK and a signed Android App Bundle (AAB). It requires a private upload keystore; never commit the keystore or its passwords.
-
-Before running **Actions → Build Signed RIDER WebCraft Release → Run workflow**, add these repository Actions secrets:
-
-- `ANDROID_KEYSTORE_BASE64` — the upload keystore file encoded as Base64.
-- `ANDROID_KEYSTORE_PASSWORD` — keystore password.
-- `ANDROID_KEY_ALIAS` — alias of the upload key.
-- `ANDROID_KEY_PASSWORD` — key password.
-
-Keep a secure offline backup of the keystore and passwords. Losing the upload key can complicate future app updates. The workflow publishes build artifacts only; store listing, policy declarations, review and publication remain a manual owner task. Increment `versionCode` in `app/build.gradle.kts` before each subsequent store release.
-
-## Build the WebCraft Android app
-
-Requirements: JDK 17 and Android SDK installed.
-
+## Local build
+Run these commands from the repository root:
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
+./gradlew -p buildSrc test
 ```
 
-The Android CI workflow runs tests and uploads a debug APK artifact for seven days.
+## Native share link
+From the primary HTTPS page, a main-frame navigation to `webapp-share://share?text=Hello&title=Share` opens Android's native share chooser. The request is rejected from subframes, non-HTTPS pages, and other hosts. Malformed percent-encoding is ignored safely.
 
-## Build a customer APK manually
+## Tests
+JVM tests cover config validation, URL policy, native share request validation and Android string escaping.
 
-The customer Android template is in `builder-template/`. The workflow `.github/workflows/build-customer-apk.yml` accepts the app name, package ID, website URL or built-in HTML, theme color and supported WebView options. It builds a debug APK and uploads it as a workflow artifact.
+## Troubleshooting
+- **Parsing failed**: the downloaded GitHub Actions artifact is a ZIP. Extract it before installing the APK.
+- **Website does not load**: confirm `websiteUrl` uses HTTPS and the server is reachable.
+- **External links**: add trusted hostnames to `allowedHosts` if they should stay inside the app.
+- **Signing**: configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as GitHub Actions secrets before running the signed release workflow.
 
-## Current limitations
-
-- The built-in Website Builder currently creates a single responsive landing page, not a full multi-page drag-and-drop website editor.
-- Custom splash images are displayed as a full-screen loading overlay until the website finishes its first load.
-- Camera and microphone permissions are intentionally not offered until their native WebView permission flow is implemented.
-- When native share is enabled, website JavaScript can open the Android share sheet with `window.location.href = 'rider-share://share?text=' + encodeURIComponent('Text to share')`. This is handled as a navigation request; no JavaScript interface is exposed to webpage frames.
-- The cloud Worker must be deployed and protected before build requests can work. This repository does not include a deployed backend URL or a GitHub token.
-- Customer APKs are currently debug-signed by the CI build and delivered through a ZIP artifact; WebCraft now extracts the APK and saves it in Downloads. A customer-owned production release-signing flow is still required before commercial distribution.
-- Physical-device testing is still required for WebView file upload/download and generated APK behavior.
-
-## Privacy and security
-
-Project drafts are stored locally on the device. When a user submits a build, the selected app configuration and (for built-in websites) its HTML are sent to the configured Worker and GitHub Actions build process. Do not send private or sensitive website content. The public Worker endpoint needs rate limiting and abuse protection before commercial release.
+See [DOCUMENTATION.md](DOCUMENTATION.md) for full reskinning, signing and Play Store guidance.
