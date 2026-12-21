@@ -21,6 +21,7 @@ object AdsControllerFactory {
             private var pageLoads = 0
             private var interstitial: InterstitialAd? = null
             private var banner: AdView? = null
+            private var destroyed = false
 
             override fun attach(container: LinearLayout) {
                 val bannerId = ads?.optString("bannerUnitId").orEmpty()
@@ -37,7 +38,7 @@ object AdsControllerFactory {
             }
 
             private fun loadInterstitial() {
-                if (every <= 0 || interstitialId.isBlank() || activity.isFinishing) return
+                if (destroyed || every <= 0 || interstitialId.isBlank() || activity.isFinishing) return
                 InterstitialAd.load(activity, interstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
                     override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
                     override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
@@ -45,6 +46,7 @@ object AdsControllerFactory {
             }
 
             override fun onPageLoaded() {
+                if (destroyed) return
                 pageLoads++
                 if (every > 0 && pageLoads % every == 0) {
                     val ad = interstitial
@@ -60,6 +62,7 @@ object AdsControllerFactory {
             }
 
             override fun destroy() {
+                destroyed = true
                 banner?.destroy()
                 banner = null
                 interstitial = null

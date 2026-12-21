@@ -1,1 +1,0 @@
-Replace `icon.png` with your own square PNG (minimum 512×512). The repository includes a neutral placeholder icon. The build validates the replacement image before generating launcher densities, round icons and adaptive icons.

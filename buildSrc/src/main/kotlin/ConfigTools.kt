@@ -33,6 +33,7 @@ object ConfigTools {
         require(c.optString("statusBarStyle", "light") in setOf("light", "dark")) { "statusBarStyle must be light or dark" }
         val versionCode = c.opt("versionCode")
         require(versionCode is Int && versionCode >= 1) { "versionCode must be an integer >= 1" }
+        require(!c.has("allowedHosts") || c.opt("allowedHosts") is org.json.JSONArray) { "allowedHosts must be a list of hostnames" }
         val hosts = c.optJSONArray("allowedHosts")
         if (hosts != null) for (i in 0 until hosts.length()) {
             val host = hosts.getString(i)

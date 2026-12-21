@@ -137,4 +137,5 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     if (adsEnabled) implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
