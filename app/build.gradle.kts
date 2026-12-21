@@ -35,6 +35,8 @@ android {
     sourceSets["main"].java.srcDir(rootProject.file("buildSrc/src/main/kotlin"))
     sourceSets["main"].java.srcDir(file(if (adsEnabled) "src/ads/java" else "src/noads/java"))
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
+    val generatedIconsDir = layout.buildDirectory.dir("generated/res/launcherIcons")
+    sourceSets["main"].res.srcDir(generatedIconsDir)
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
     signingConfigs {
         create("release") {
@@ -96,8 +98,12 @@ tasks.register("generateIcons") {
     val iconSource = rootProject.file("branding/icon.png")
     inputs.file(configFile)
     inputs.file(iconSource).optional()
-    outputs.dir(file("src/main/res"))
+    val generatedResources = layout.buildDirectory.dir("generated/res/launcherIcons")
+    outputs.dir(generatedResources)
     doLast {
+        val resRoot = generatedResources.get().asFile
+        if (resRoot.exists()) resRoot.deleteRecursively()
+        resRoot.mkdirs()
         val supplied = if (iconSource.exists()) ImageIO.read(iconSource) else null
         if (iconSource.exists() && supplied == null) error("branding/icon.png must be a valid PNG image.")
         if (supplied != null && (supplied.width != supplied.height || supplied.width < 512)) error("branding/icon.png must be square and at least 512x512 pixels.")
@@ -107,21 +113,21 @@ tasks.register("generateIcons") {
             g.color=Color.decode(themeColor); g.fillRect(150,170,212,24); g.fillRect(150,244,212,24); g.fillRect(150,318,212,24); g.dispose()
         }
         mapOf("mdpi" to 48,"hdpi" to 72,"xhdpi" to 96,"xxhdpi" to 144,"xxxhdpi" to 192).forEach { (density,size) ->
-            val dir=file("src/main/res/mipmap-$density").apply { mkdirs() }
+            val dir=File(resRoot,"mipmap-$density").apply { mkdirs() }
             val scaled=BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB)
             val g=scaled.createGraphics(); g.drawImage(base,0,0,size,size,null); g.dispose()
             ImageIO.write(scaled,"png",File(dir,"ic_launcher.png"))
             ImageIO.write(scaled,"png",File(dir,"ic_launcher_round.png"))
         }
-        val foreground=file("src/main/res/drawable-nodpi").apply { mkdirs() }
+        val foreground=File(resRoot,"drawable-nodpi").apply { mkdirs() }
         ImageIO.write(base,"png",File(foreground,"ic_launcher_foreground.png"))
-        val adaptiveDir=file("src/main/res/mipmap-anydpi-v26").apply { mkdirs() }
+        val adaptiveDir=File(resRoot,"mipmap-anydpi-v26").apply { mkdirs() }
         val adaptiveXml="""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/theme_color"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>"""
         val adaptive=File(adaptiveDir,"ic_launcher.xml").apply { writeText(adaptiveXml) }
         val round=File(adaptiveDir,"ic_launcher_round.xml").apply { writeText(adaptiveXml) }
         val showLogo=config.optJSONObject("splash")?.optBoolean("showLogo",true) ?: true
         val splashIcon=if(showLogo) "@mipmap/ic_launcher" else "@drawable/splash_empty"
-        val values=file("src/main/res/values").apply { mkdirs() }
+        val values=File(resRoot,"values").apply { mkdirs() }
         val splash=File(values,"template_splash.xml").apply {
             writeText("""<resources><style name="Theme.App.Starting" parent="Theme.SplashScreen"><item name="windowSplashScreenBackground">@color/splash_background</item><item name="windowSplashScreenAnimatedIcon">$splashIcon</item><item name="postSplashScreenTheme">@style/AppTheme</item></style></resources>""")
         }
