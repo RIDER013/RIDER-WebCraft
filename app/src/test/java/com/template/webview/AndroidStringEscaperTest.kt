@@ -11,7 +11,12 @@ class AndroidStringEscaperTest {
         assertEquals("\\?x", AndroidStringEscaper.escape("?x"))
     }
     @Test fun escapesMarkupAndBackslash() {
-        assertEquals("\\u003cb\\u0026", AndroidStringEscaper.escape("<b>&"))
+        val escapedMarkup = buildString {
+            append('\\').append('u').append("003c")
+            append('b')
+            append('\\').append('u').append("0026")
+        }
+        assertEquals(escapedMarkup, AndroidStringEscaper.escape("<b>&"))
         assertEquals("\\\\", AndroidStringEscaper.escape("\\"))
     }
 }
