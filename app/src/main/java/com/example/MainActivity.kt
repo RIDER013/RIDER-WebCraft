@@ -44,7 +44,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            RiderWebCraftTheme {
+            val themePrefs = remember {
+                getSharedPreferences("rider_webcraft_settings", MODE_PRIVATE)
+            }
+            var isDarkTheme by remember {
+                mutableStateOf(themePrefs.getBoolean("dark_theme", true))
+            }
+
+            RiderWebCraftTheme(darkTheme = isDarkTheme) {
                 val navController = rememberNavController()
                 val viewModel: RiderViewModel = viewModel()
                 val projects by viewModel.projects.collectAsState()
@@ -173,7 +180,13 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable(Screen.Settings.route) {
-                            SettingsScreen()
+                            SettingsScreen(
+                                isDarkTheme = isDarkTheme,
+                                onThemeChange = { dark ->
+                                    isDarkTheme = dark
+                                    themePrefs.edit().putBoolean("dark_theme", dark).apply()
+                                }
+                            )
                         }
 
                         composable(
