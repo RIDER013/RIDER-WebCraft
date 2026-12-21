@@ -28,6 +28,12 @@ jobs:
         run: ./gradlew -p buildSrc test
       - name: Run Android unit tests
         run: ./gradlew testDebugUnitTest
+      - name: Print unit test failure details
+        if: failure()
+        run: |
+          for report in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$report" ] && cat "$report"
+          done
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
