@@ -1,41 +1,43 @@
 package com.template.webview
 
 import android.app.Activity
-import android.content.Context
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import com.google.android.gms.ads.LoadAdError
 
 object AdsControllerFactory {
     fun create(activity: Activity, config: AppConfig): TemplateAdsController {
         MobileAds.initialize(activity)
         return object : TemplateAdsController {
-            private var pageLoads = 0
-            private var interstitial: InterstitialAd? = null
             private val ads = config.raw.optJSONObject("ads")
             private val every = (ads?.optInt("interstitialEveryNPageLoads", 0) ?: 0).coerceAtLeast(0)
             private val interstitialId = ads?.optString("interstitialUnitId").orEmpty()
+            private var pageLoads = 0
+            private var interstitial: InterstitialAd? = null
+            private var banner: AdView? = null
 
             override fun attach(container: LinearLayout) {
                 val bannerId = ads?.optString("bannerUnitId").orEmpty()
-                if (bannerId.isBlank()) return
-                val banner = AdView(activity)
-                banner.adUnitId = bannerId
-                val widthDp = (activity.resources.displayMetrics.widthPixels / activity.resources.displayMetrics.density).toInt()
-                banner.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp))
-                container.addView(banner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                banner.loadAd(AdRequest.Builder().build())
+                if (bannerId.isNotBlank()) {
+                    val adView = AdView(activity)
+                    banner = adView
+                    adView.adUnitId = bannerId
+                    val widthDp = (activity.resources.displayMetrics.widthPixels / activity.resources.displayMetrics.density).toInt()
+                    adView.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp))
+                    container.addView(adView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    adView.loadAd(AdRequest.Builder().build())
+                }
                 loadInterstitial()
             }
 
             private fun loadInterstitial() {
-                if (every <= 0 || interstitialId.isBlank()) return
+                if (every <= 0 || interstitialId.isBlank() || activity.isFinishing) return
                 InterstitialAd.load(activity, interstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
                     override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
                     override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
@@ -55,6 +57,12 @@ object AdsControllerFactory {
                         ad.show(activity)
                     } else if (ad == null) loadInterstitial()
                 }
+            }
+
+            override fun destroy() {
+                banner?.destroy()
+                banner = null
+                interstitial = null
             }
         }
     }

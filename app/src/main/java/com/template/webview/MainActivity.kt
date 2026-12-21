@@ -27,6 +27,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adsController: TemplateAdsController
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraUri: Uri? = null
+    private var pendingFileChooserParams: WebChromeClient.FileChooserParams? = null
+    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val params = pendingFileChooserParams
+        pendingFileChooserParams = null
+        if (params != null) launchFileChooser(params, granted)
+    }
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
     private var pendingGeoOrigin: String? = null
@@ -91,7 +97,6 @@ class MainActivity : AppCompatActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
             userAgentString += config.raw.optString("userAgentSuffix", "")
         }
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
@@ -119,7 +124,8 @@ class MainActivity : AppCompatActivity() {
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                if (!policy.isMainHost(Uri.parse(web.url ?: "").host)) { request.deny(); return }
+                val origin = request.origin
+                if (!origin.scheme.equals("https", true) || !policy.isMainHost(origin.host)) { request.deny(); return }
                 val allowedResources = request.resources.filter { resource ->
                     when (resource) {
                         PermissionRequest.RESOURCE_VIDEO_CAPTURE -> config.permissions.optBoolean("camera")
@@ -139,7 +145,8 @@ class MainActivity : AppCompatActivity() {
                 if (pendingWebPermission == request) { pendingWebPermission = null; pendingWebResources = emptyArray() }
             }
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
-                if (!config.permissions.optBoolean("location") || !policy.isMainHost(Uri.parse(origin).host)) { callback.invoke(origin, false, false); return }
+                val originUri = Uri.parse(origin)
+                if (!config.permissions.optBoolean("location") || !originUri.scheme.equals("https", true) || !policy.isMainHost(originUri.host)) { callback.invoke(origin, false, false); return }
                 if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) callback.invoke(origin, true, false)
                 else { pendingGeoOrigin = origin; pendingGeoCallback = callback; requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION), 4102) }
             }
@@ -148,25 +155,12 @@ class MainActivity : AppCompatActivity() {
                 if (!config.features.optBoolean("fileUpload", true)) return false
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
-                val chooserIntent = params.createIntent()
-                if (config.permissions.optBoolean("camera") && params.isCaptureEnabled) {
-                    try {
-                        val captureDir = File(cacheDir, "web_uploads").apply { mkdirs() }
-                        val captureFile = File.createTempFile("web_capture_", ".jpg", captureDir)
-                        val captureUri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", captureFile)
-                        pendingCameraUri = captureUri
-                        val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                            .putExtra(MediaStore.EXTRA_OUTPUT, captureUri)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                        val chooser = Intent.createChooser(chooserIntent, "Choose file")
-                        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
-                        filePicker.launch(chooser)
-                    } catch (_: Exception) {
-                        pendingCameraUri = null
-                        filePicker.launch(chooserIntent)
-                    }
+                val cameraEnabled = config.permissions.optBoolean("camera", false) && params.isCaptureEnabled
+                if (cameraEnabled && checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    pendingFileChooserParams = params
+                    cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
                 } else {
-                    filePicker.launch(chooserIntent)
+                    launchFileChooser(params, cameraEnabled)
                 }
                 return true
             }
@@ -191,6 +185,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun launchFileChooser(params: WebChromeClient.FileChooserParams, includeCamera: Boolean) {
+        try {
+            val chooserIntent = params.createIntent()
+            if (includeCamera) {
+                val captureDirectory = File(cacheDir, "web_uploads").apply { mkdirs() }
+                val captureFile = File.createTempFile("web_capture_", ".jpg", captureDirectory)
+                val captureUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", captureFile)
+                pendingCameraUri = captureUri
+                val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(MediaStore.EXTRA_OUTPUT, captureUri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val chooser = Intent.createChooser(chooserIntent, "Choose file")
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
+                filePicker.launch(chooser)
+            } else {
+                filePicker.launch(chooserIntent)
+            }
+        } catch (_: Exception) {
+            pendingCameraUri = null
+            fileCallback?.onReceiveValue(null)
+            fileCallback = null
+            Toast.makeText(this, "File picker could not be opened", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 4101) {
@@ -211,5 +230,15 @@ class MainActivity : AppCompatActivity() {
         if (config.features.optBoolean("backButtonHistory", true) && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
     override fun onSaveInstanceState(outState: Bundle) { web.saveState(outState); super.onSaveInstanceState(outState) }
-    override fun onDestroy() { fileCallback?.onReceiveValue(null); fileCallback=null; web.destroy(); super.onDestroy() }
+    override fun onDestroy() {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = null
+        pendingFileChooserParams = null
+        adsController.destroy()
+        web.stopLoading()
+        web.webChromeClient = null
+        web.webViewClient = null
+        web.destroy()
+        super.onDestroy()
+    }
 }

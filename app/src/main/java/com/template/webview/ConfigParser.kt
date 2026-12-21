@@ -10,7 +10,6 @@ object ConfigParser {
         ConfigValidator.validate(parsed)
         return AppConfig(parsed)
     }
-
     fun load(context: Context): AppConfig =
         parse(context.assets.open("app-config.json").bufferedReader().use { it.readText() })
 }
@@ -19,11 +18,10 @@ object ConfigValidator {
     fun validate(config: JSONObject) {
         require(config.optString("appName").isNotBlank()) { "appName must not be empty" }
         require(config.optString("versionName").isNotBlank()) { "versionName must not be empty" }
-        require(config.optString("applicationId").matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) {
-            "applicationId must be a valid dotted Android package ID"
-        }
-        val uri = try { URI(config.optString("websiteUrl")) } catch (_: Exception) { null }
-        require(uri != null && uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.rawUserInfo == null) {
+        val id = config.optString("applicationId")
+        require(id.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) { "applicationId must be a valid dotted Android package ID" }
+        val website = try { URI(config.optString("websiteUrl")) } catch (_: Exception) { null }
+        require(website != null && website.scheme.equals("https", true) && !website.host.isNullOrBlank() && website.rawUserInfo == null) {
             "websiteUrl must be a valid HTTPS URL without credentials"
         }
         require(config.optString("themeColor").matches(Regex("#[0-9A-Fa-f]{6}"))) { "themeColor must use #RRGGBB" }
@@ -34,8 +32,12 @@ object ConfigValidator {
         if (hosts != null) for (i in 0 until hosts.length()) {
             val host = hosts.getString(i)
             require(host.matches(Regex("(?i)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?")) && !host.contains("..")) {
-                "allowedHosts entries must be hostnames without scheme, port or path: $host"
+                "allowedHosts entries must be hostnames without scheme or path: $host"
             }
+        }
+        val splash = config.optJSONObject("splash")
+        if (splash != null && splash.has("backgroundColor")) {
+            require(splash.getString("backgroundColor").matches(Regex("#[0-9A-Fa-f]{6}"))) { "splash.backgroundColor must use #RRGGBB" }
         }
     }
 }

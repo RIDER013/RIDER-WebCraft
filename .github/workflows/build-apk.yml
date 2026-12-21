@@ -3,28 +3,6 @@ name: Build WebView App APK
 on:
   push:
     branches: [main]
-    paths:
-      - 'app-config.json'
-      - 'app/**'
-      - 'buildSrc/**'
-      - 'branding/**'
-      - 'settings.gradle.kts'
-      - 'build.gradle.kts'
-      - 'gradle/**'
-      - 'gradlew'
-      - '.github/workflows/build.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'app-config.json'
-      - 'app/**'
-      - 'buildSrc/**'
-      - 'branding/**'
-      - 'settings.gradle.kts'
-      - 'build.gradle.kts'
-      - 'gradle/**'
-      - 'gradlew'
-      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -39,18 +17,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK 35
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path "*/bin/sdkmanager" -type f | sort -V | tail -1)"
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Validate config
-        run: python3 -m json.tool app-config.json >/dev/null
-      - name: Test config helper
+      - name: Validate app config
+        run: ./gradlew validateAppConfig
+      - name: Test buildSrc helpers
         run: ./gradlew -p buildSrc test
-      - name: Run Android unit tests
+      - name: Run Android JVM unit tests
         run: ./gradlew testDebugUnitTest
       - name: Build debug APK
         run: ./gradlew assembleDebug

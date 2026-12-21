@@ -1,1 +1,1 @@
-Replace `icon.png` with your own square PNG (minimum 512×512). The icon must be provided before running the icon-generation task. Do not use copyrighted or trademarked artwork without permission.
+Replace `icon.png` with your own square PNG (minimum 512×512). The repository includes a neutral placeholder icon. The build validates the replacement image before generating launcher densities, round icons and adaptive icons.

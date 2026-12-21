@@ -1,45 +1,58 @@
 # WebView App Template
 
-A standalone native Android WebView wrapper template. Configure your website in `app-config.json`, add an app icon at `branding/icon.png`, and build an APK. This project has no backend, cloud build service, login, API keys, analytics, or AI service.
+A standalone native Android WebView source-code product. A buyer edits one file, `app-config.json`, then builds an APK with GitHub Actions or Gradle. No backend, cloud service, login, API keys, analytics, AI API or `.env` file is required.
 
 ## Requirements
 - JDK 17
 - Android SDK Platform 35 and Android Build Tools 35
-- Gradle 9.3.1 (use the repository-root Gradle wrapper)
+- Use the included Gradle wrapper
 
-## 5-minute setup
-1. Edit `app-config.json`: set `appName`, a unique `applicationId`, and an HTTPS `websiteUrl`.
-2. Add allowed hostnames and adjust feature flags. Camera, microphone, location and ads default to disabled.
-3. Add or replace `branding/icon.png` with a square PNG at least 512×512. If omitted, the build generates a simple placeholder icon.
-4. Push your changes to the `main` branch.
-5. Open Actions → Build WebView App APK → Run workflow (or push a project change to main).
-6. Download the `app-debug-apk` artifact ZIP, extract it, then install the APK.
+## 5-minute quick start
+1. Edit `app-config.json`: set `appName`, `applicationId`, and your HTTPS `websiteUrl`.
+2. Replace `branding/icon.png` with a square PNG at least 512×512 pixels.
+3. Push changes to the `main` branch.
+4. Open GitHub → Actions → **Build WebView App APK** and run the workflow if it did not start from your push.
+5. Download the `app-debug-apk` artifact.
+6. The artifact is a ZIP file. Extract it first, then install the APK inside.
 
-## Configuration reference
-- Identity: `appName`, `applicationId`, `versionName`, `versionCode`
-- Website: `websiteUrl` (HTTPS only), `allowedHosts` (hostnames only), `userAgentSuffix`
-- Appearance: `themeColor`, `statusBarStyle`, `splash.backgroundColor`, `splash.showLogo`
-- Features: `pullToRefresh`, `offlineScreen`, `openExternalLinksInBrowser`, `fileUpload`, `fileDownload`, `nativeShare`, `backButtonHistory`, `showProgressBar`, `javascript`
-- Runtime permissions: `permissions.camera`, `permissions.microphone`, `permissions.location` (all false by default)
-- Ads: `ads.enabled`, `bannerUnitId`, `interstitialUnitId`, `interstitialEveryNPageLoads`, `adMobAppId`. Ads are optional and use Google's test IDs by default.
+## Configuration
+All buyer-facing app settings are in `app-config.json`: app identity and version, website URL, allowed hosts, theme, status bar style, optional user-agent suffix, WebView features, Android runtime permissions, splash screen, offline text and optional AdMob settings.
+
+Camera, microphone, location and ads are disabled by default. Only enable a permission when the website needs it. The default AdMob unit IDs and app ID are Google's official test IDs.
+
+The main website and entries in `allowedHosts` open inside the app. Other HTTP/HTTPS hosts open externally when `openExternalLinksInBrowser` is enabled. Unknown and unsafe URL schemes are blocked.
 
 ## Local build
-Run these commands from the repository root:
+Run from the repository root:
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew validateAppConfig
 ./gradlew -p buildSrc test
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+./gradlew generateIcons
 ```
+The debug APK is written to `app/build/outputs/apk/debug/`.
 
-## Native share link
-From the primary HTTPS page, a main-frame navigation to `webapp-share://share?text=Hello&title=Share` opens Android's native share chooser. The request is rejected from subframes, non-HTTPS pages, and other hosts. Malformed percent-encoding is ignored safely.
+## Signed release
+Configure these GitHub Actions secrets before running the manual **Release WebView App** workflow:
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-## Tests
-JVM tests cover config validation, URL policy, native share request validation and Android string escaping.
+For local signing, provide `ANDROID_KEYSTORE_PATH` and the password/alias environment variables, or use the ignored `keystore.properties` file. Never commit signing files or passwords.
+
+## Native share bridge
+The primary HTTPS page can request Android's share chooser with a main-frame navigation to:
+```text
+webapp-share://share?text=Hello&title=Share
+```
+Requests from subframes, HTTP pages, other hosts or malformed encoded values are ignored.
 
 ## Troubleshooting
 - **Parsing failed**: the downloaded GitHub Actions artifact is a ZIP. Extract it before installing the APK.
-- **Website does not load**: confirm `websiteUrl` uses HTTPS and the server is reachable.
-- **External links**: add trusted hostnames to `allowedHosts` if they should stay inside the app.
-- **Signing**: configure `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as GitHub Actions secrets before running the signed release workflow.
+- **Website does not load**: check that `websiteUrl` uses HTTPS and that the site is reachable.
+- **A link opens outside the app**: add its hostname to `allowedHosts` if it should be internal.
+- **Release signing fails**: confirm all four signing secrets are present and the keystore matches the alias and passwords.
 
-See [DOCUMENTATION.md](DOCUMENTATION.md) for full reskinning, signing and Play Store guidance.
+Full reskinning, signing and Play Store documentation will be added separately: [DOCUMENTATION.md](DOCUMENTATION.md).
