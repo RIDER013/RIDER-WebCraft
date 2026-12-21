@@ -30,6 +30,7 @@ android {
         targetSdk = 35
         versionCode = versionCodeValue
         versionName = versionNameValue
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", ConfigTools.escapeAndroidString(appName))
         resValue("color", "theme_color", themeColor)
         resValue("color", "splash_background", splashColor)
@@ -145,4 +146,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
