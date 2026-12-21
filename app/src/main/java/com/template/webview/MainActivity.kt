@@ -258,7 +258,6 @@ class MainActivity : AppCompatActivity() {
         adsController.destroy()
         web.stopLoading()
         web.webChromeClient = null
-        web.webViewClient = null
         web.destroy()
         super.onDestroy()
     }
