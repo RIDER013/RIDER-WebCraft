@@ -41,6 +41,8 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_2
+          ram-size: 2048
+          heap-size: 512
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           script: ./gradlew connectedDebugAndroidTest --stacktrace
