@@ -39,7 +39,6 @@ android {
     kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
     sourceSets["main"].assets.srcDir(rootProject.file("app-config-assets"))
     sourceSets["main"].java.srcDir(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java")
-    kotlin.sourceSets.named("main") { kotlin.srcDir(if (ads.optBoolean("enabled")) "src/ads/java" else "src/noads/java") }
     sourceSets["main"].manifest.srcFile(layout.buildDirectory.file("generated/templateManifest/AndroidManifest.xml"))
 }
 tasks.register("copyAppConfig") {
