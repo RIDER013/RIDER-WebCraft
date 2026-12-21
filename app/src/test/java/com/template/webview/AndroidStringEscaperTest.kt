@@ -13,7 +13,7 @@ class AndroidStringEscaperTest {
     @Test fun escapesMarkupAndBackslash() {
         val escapedMarkup = buildString {
             append('\\').append('u').append("003c")
-            append('b')
+            append('b').append('>')
             append('\\').append('u').append("0026")
         }
         assertEquals(escapedMarkup, AndroidStringEscaper.escape("<b>&"))
