@@ -54,8 +54,10 @@ fun HomeScreen(
                         Text(
                             text = "R",
                             color = RiderSkyBlue,
-                            fontSize = 27.sp,
-                            fontWeight = FontWeight.Black
+                            fontSize = 29.sp,
+                            fontWeight = FontWeight.Black,
+                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                            letterSpacing = (-2).sp
                         )
                     }
                     Column {
