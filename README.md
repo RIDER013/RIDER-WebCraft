@@ -31,7 +31,7 @@ Run from the repository root:
 ./gradlew assembleDebug
 ./gradlew generateIcons
 ```
-Windows: ` .\gradlew.bat testDebugUnitTest assembleDebug `
+Windows:`.\gradlew.bat testDebugUnitTest assembleDebug `
 The debug APK is written to `app/build/outputs/apk/debug/`.
 
 ## Signed release
