@@ -29,7 +29,7 @@ fun RiderWebCraftTheme(
     darkTheme: Boolean = true, // RIDER WebCraft is primarily a dark-themed professional studio
     content: @Composable () -> Unit
 ) {
-    setRiderDarkPalette(darkTheme)
+    updateRiderDarkPalette(darkTheme)
     val scheme = if (darkTheme) RiderDarkColorScheme else lightColorScheme(
         primary = RiderSkyBlueDark, onPrimary = Color.White,
         primaryContainer = RiderSkyContainer, onPrimaryContainer = RiderTextPrimary,
